@@ -9,6 +9,7 @@ import bilesenler.DurumRozeti;
 import bilesenler.GorselYukleyici;
 import model.Kullanici;
 import servis.KlinikServisi;
+import servis.IslemGecmisiServisi;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -58,7 +59,7 @@ public class IletisimPaneli extends JPanel {
         solKart = new KartPanelTasarimi(new BorderLayout(10, 10));
         solKart.setBorder(new EmptyBorder(16, 18, 16, 18));
 
-        lblKlinikGorsel = new JLabel(GorselYukleyici.ikonYukle(KLINIK_GORSELLER[0], 420, 230, "VitaCore Klinik"));
+        lblKlinikGorsel = new JLabel(GorselYukleyici.ikonYukle(KLINIK_GORSELLER[0], 300, 170, "VitaCore Klinik"));
         lblKlinikGorsel.setHorizontalAlignment(JLabel.CENTER);
 
         JPanel gorselAlt = new JPanel(new BorderLayout());
@@ -77,6 +78,7 @@ public class IletisimPaneli extends JPanel {
 
         JPanel gorselKutusu = new JPanel(new BorderLayout(6, 6));
         gorselKutusu.setOpaque(false);
+        gorselKutusu.setPreferredSize(new Dimension(300, 205));
         gorselKutusu.add(lblKlinikGorsel, BorderLayout.CENTER);
         gorselKutusu.add(gorselAlt, BorderLayout.SOUTH);
 
@@ -88,9 +90,10 @@ public class IletisimPaneli extends JPanel {
                         + "Çalışma Saatleri: Hafta İçi 08:00 - 20:00 | Cumartesi 09:00 - 15:00</html>"
         );
         lblIletisimBilgi.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        lblIletisimBilgi.setVerticalAlignment(JLabel.TOP);
 
-        solKart.add(gorselKutusu, BorderLayout.CENTER);
-        solKart.add(lblIletisimBilgi, BorderLayout.SOUTH);
+        solKart.add(gorselKutusu, BorderLayout.NORTH);
+        solKart.add(lblIletisimBilgi, BorderLayout.CENTER);
 
         sagKart = new KartPanelTasarimi(new BorderLayout(10, 10));
         sagKart.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -166,7 +169,7 @@ public class IletisimPaneli extends JPanel {
 
     private void gorseliYenile() {
         String dosya = KLINIK_GORSELLER[gorselIndex];
-        lblKlinikGorsel.setIcon(GorselYukleyici.ikonYukle(dosya, 420, 230, "VitaCore Klinik"));
+        lblKlinikGorsel.setIcon(GorselYukleyici.ikonYukle(dosya, 300, 170, "VitaCore Klinik"));
         lblGorselSayac.setText("Klinik Görünüm " + (gorselIndex + 1) + " / " + KLINIK_GORSELLER.length);
     }
 
@@ -177,6 +180,15 @@ public class IletisimPaneli extends JPanel {
             AcilirBildirim.goster(this, "Eksik Bilgi", "Lütfen mesaj konusunu ve içeriğini yazınız.", AcilirBildirim.Tur.UYARI);
             return;
         }
+        try {
+            klinikServisi.mesajKaydet(aktifKullanici.getAdSoyad(),
+                    String.valueOf(cmbBirim.getSelectedItem()), konu, icerik);
+        } catch (IllegalArgumentException ex) {
+            AcilirBildirim.goster(this, "Mesaj Gönderilemedi", ex.getMessage(), AcilirBildirim.Tur.UYARI);
+            return;
+        }
+        IslemGecmisiServisi.kaydet(aktifKullanici.getAdSoyad(), aktifKullanici.getRol(),
+                "İletişim mesajı gönderildi", "-");
         txtKonu.setText("");
         txtMesaj.setText("");
         AcilirBildirim.goster(

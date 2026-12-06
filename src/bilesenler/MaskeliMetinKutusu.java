@@ -10,7 +10,7 @@ public class MaskeliMetinKutusu extends MetinKutusuTasarimi {
 
     public enum MaskeTuru {
         TC_KIMLIK,   // 11 hane sadece rakam
-        TELEFON,     // 05XX XXX XX XX otomatik biçimlendirme
+        TELEFON,     // 0555 555 55 55 (11 hane rakam, 4-3-2-2 ayrık)
         TARIH,       // GG.AA.YYYY otomatik biçimlendirme
         SADECE_SAYI  // Yaş vb. alanlar için
     }
@@ -51,10 +51,13 @@ public class MaskeliMetinKutusu extends MetinKutusuTasarimi {
                 case SADECE_SAYI:
                     return rakamlar.length() <= 3 ? rakamlar : null;
                 case TELEFON:
+                    // 11 hane: 0555 555 55 55 (indeks 4, 7, 9 sonrası boşluk)
                     if (rakamlar.length() > 11) return null;
                     StringBuilder tel = new StringBuilder();
                     for (int i = 0; i < rakamlar.length(); i++) {
-                        if (i == 4 || i == 7 || i == 9) tel.append(" ");
+                        if (i == 4 || i == 7 || i == 9) {
+                            tel.append(" ");
+                        }
                         tel.append(rakamlar.charAt(i));
                     }
                     return tel.toString();

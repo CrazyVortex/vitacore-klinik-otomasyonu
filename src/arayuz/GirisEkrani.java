@@ -7,8 +7,10 @@ import Tasarimlar.MetinKutusuTasarimi;
 import Tasarimlar.TemaYoneticisi;
 import bilesenler.AcilirBildirim;
 import bilesenler.GorselYukleyici;
+import bilesenler.MaskeliMetinKutusu;
 import model.Kullanici;
 import servis.KimlikDogrulamaServisi;
+import servis.IslemGecmisiServisi;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -19,6 +21,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
+import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import java.awt.BasicStroke;
@@ -43,11 +46,15 @@ public class GirisEkrani extends JFrame {
     private JLabel lblLogo;
     private JLabel lblMarkaBaslik;
     private JLabel lblMarkaAlt;
+    private JLabel lblUstBaslik;
     private JLabel lblRolBaslik;
+    private JLabel lblKullaniciBaslik;
     private JLabel lblSifreBaslik;
+    private MetinKutusuTasarimi txtKullaniciAdi;
     private JPasswordField txtSifre;
     private JButton btnGoz;
     private JButton btnSifreUnuttum;
+    private JButton btnKayitOl;
     private ButonTasarimi btnTema;
     private ButonTasarimi btnGiris;
     private KompaktRolKarti[] rolKartlari;
@@ -66,7 +73,7 @@ public class GirisEkrani extends JFrame {
         JPanel ustBar = new JPanel(new BorderLayout());
         ustBar.setOpaque(false);
 
-        JLabel lblUstBaslik = new JLabel("VitaCore Sağlık & Klinik Portalı");
+        lblUstBaslik = new JLabel("VitaCore Sağlık & Klinik Portalı");
         lblUstBaslik.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblUstBaslik.setForeground(TemaYoneticisi.birincilMetin());
 
@@ -158,6 +165,14 @@ public class GirisEkrani extends JFrame {
         altPanel.setLayout(new BoxLayout(altPanel, BoxLayout.Y_AXIS));
         altPanel.setOpaque(false);
 
+        lblKullaniciBaslik = new JLabel("Kullanıcı Adı");
+        lblKullaniciBaslik.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblKullaniciBaslik.setAlignmentX(LEFT_ALIGNMENT);
+        txtKullaniciAdi = new MetinKutusuTasarimi("Kullanıcı adınızı girin");
+        txtKullaniciAdi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        txtKullaniciAdi.setAlignmentX(LEFT_ALIGNMENT);
+        txtKullaniciAdi.addActionListener(e -> txtSifre.requestFocusInWindow());
+
         lblSifreBaslik = new JLabel("Güvenlik Şifresi");
         lblSifreBaslik.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblSifreBaslik.setAlignmentX(LEFT_ALIGNMENT);
@@ -205,13 +220,26 @@ public class GirisEkrani extends JFrame {
         btnSifreUnuttum.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnSifreUnuttum.addActionListener(e -> sifreUnuttumPenceresiAc());
 
+        btnKayitOl = new JButton("Kayıt Ol");
+        btnKayitOl.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnKayitOl.setBorderPainted(false);
+        btnKayitOl.setContentAreaFilled(false);
+        btnKayitOl.setFocusPainted(false);
+        btnKayitOl.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnKayitOl.addActionListener(e -> kayitPenceresiAc());
+
         yardimSatir.add(btnSifreUnuttum, BorderLayout.WEST);
+        yardimSatir.add(btnKayitOl, BorderLayout.EAST);
 
         btnGiris = new ButonTasarimi("Panele Giriş Yap", TemaYoneticisi.basari());
         btnGiris.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
         btnGiris.setAlignmentX(LEFT_ALIGNMENT);
         btnGiris.addActionListener(e -> girisYap());
 
+        altPanel.add(lblKullaniciBaslik);
+        altPanel.add(Box.createVerticalStrut(4));
+        altPanel.add(txtKullaniciAdi);
+        altPanel.add(Box.createVerticalStrut(6));
         altPanel.add(lblSifreBaslik);
         altPanel.add(Box.createVerticalStrut(5));
         altPanel.add(sifreSatir);
@@ -243,41 +271,69 @@ public class GirisEkrani extends JFrame {
 
     private void sifreUnuttumPenceresiAc() {
         String servisRolu = seciliServisRolu();
-        JDialog dialog = new JDialog(this, "Şifre Sıfırlama Talebi", true);
-        dialog.setSize(440, 250);
+        JDialog dialog = new JDialog(this, "Yeni Şifre Belirle", true);
+        dialog.setSize(490, 350);
         dialog.setLocationRelativeTo(this);
 
         KartPanelTasarimi kart = new KartPanelTasarimi(new BorderLayout(12, 12));
         kart.setBorder(new EmptyBorder(18, 20, 18, 20));
 
-        JLabel lblBaslik = new JLabel("Şifre Hatırlatma / Sıfırlama");
+        JLabel lblBaslik = new JLabel("" + servisRolu + " hesabı için yeni şifre belirleyin");
         lblBaslik.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblBaslik.setForeground(TemaYoneticisi.birincilMetin());
 
-        JLabel lblAciklama = new JLabel(
-                "<html><div style='width:370px; line-height:1.5'>Seçili rol (<b>" + servisRolu
-                        + "</b>) için sıfırlama veya hatırlatma talebi oluşturabilirsiniz.</div></html>"
-        );
+        boolean hastaHesabi = "Hasta".equalsIgnoreCase(servisRolu);
+        JLabel lblAciklama = new JLabel(hastaHesabi
+                ? "Hesabınızı T.C. kimlik numaranızla doğrulayıp yeni şifre belirleyin."
+                : "Hesabınızı mevcut şifrenizle doğrulayıp yeni şifre belirleyin.");
         lblAciklama.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblAciklama.setForeground(TemaYoneticisi.ikincilMetin());
 
-        MetinKutusuTasarimi txtBilgi = new MetinKutusuTasarimi("E-posta, telefon veya kullanıcı adı...");
+        MetinKutusuTasarimi txtBilgi = new MetinKutusuTasarimi("Kullanıcı adı");
+        txtBilgi.setText(txtKullaniciAdi.getText().trim());
         txtBilgi.temaUygula();
+        JTextField txtDogrulama;
+        JTextField txtEkDogrulama;
+        if (hastaHesabi) {
+            MaskeliMetinKutusu tcAlani = new MaskeliMetinKutusu(MaskeliMetinKutusu.MaskeTuru.TC_KIMLIK, "11 haneli T.C.");
+            tcAlani.temaUygula();
+            txtDogrulama = tcAlani;
+            MaskeliMetinKutusu telefonAlani = new MaskeliMetinKutusu(MaskeliMetinKutusu.MaskeTuru.TELEFON, "11 haneli telefon");
+            telefonAlani.temaUygula();
+            txtEkDogrulama = telefonAlani;
+        } else {
+            JPasswordField mevcutSifre = new JPasswordField();
+            temaUygulaAlan(mevcutSifre);
+            txtDogrulama = mevcutSifre;
+            txtEkDogrulama = null;
+        }
+        JPasswordField txtYeniSifre = new JPasswordField();
+        JPasswordField txtYeniSifreTekrar = new JPasswordField();
+        temaUygulaAlan(txtYeniSifre);
+        temaUygulaAlan(txtYeniSifreTekrar);
 
         JPanel alt = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         alt.setOpaque(false);
 
-        ButonTasarimi btnGonder = new ButonTasarimi("Talep Gönder", TemaYoneticisi.anaVurgu());
+        ButonTasarimi btnGonder = new ButonTasarimi("Şifreyi Güncelle", TemaYoneticisi.anaVurgu());
         btnGonder.addActionListener(e -> {
-            String hatirlatma = dogrulamaServisi.sifreHatirlatmaBilgisi(servisRolu)
-                    .replaceAll("<[^>]*>", "");
-            dialog.dispose();
-            AcilirBildirim.goster(
-                    this,
-                    "Hatırlatma Bilgisi",
-                    hatirlatma,
-                    AcilirBildirim.Tur.BILGI
-            );
+            String yeniSifre = new String(txtYeniSifre.getPassword());
+            if (!yeniSifre.equals(new String(txtYeniSifreTekrar.getPassword()))) {
+                AcilirBildirim.goster(dialog, "Şifreler Eşleşmiyor", "İki şifre alanına aynı değeri yazın.", AcilirBildirim.Tur.UYARI);
+                return;
+            }
+            try {
+                String dogrulama = txtDogrulama instanceof JPasswordField
+                        ? new String(((JPasswordField) txtDogrulama).getPassword()) : txtDogrulama.getText();
+                String ekDogrulama = txtEkDogrulama == null ? "" : txtEkDogrulama.getText();
+                dogrulamaServisi.sifreGuncelle(servisRolu, txtBilgi.getText(), dogrulama, ekDogrulama, yeniSifre);
+                IslemGecmisiServisi.kaydet(txtBilgi.getText().trim(), servisRolu,
+                        "Hesap şifresi güncellendi", "-");
+                dialog.dispose();
+                AcilirBildirim.goster(this, "Şifre Güncellendi", "Yeni şifrenizle giriş yapabilirsiniz.", AcilirBildirim.Tur.BASARI);
+            } catch (IllegalArgumentException ex) {
+                AcilirBildirim.goster(dialog, "Şifre Güncellenemedi", ex.getMessage(), AcilirBildirim.Tur.HATA);
+            }
         });
 
         ButonTasarimi btnKapat = new ButonTasarimi("Kapat", TemaYoneticisi.morVurgu());
@@ -289,9 +345,25 @@ public class GirisEkrani extends JFrame {
         kart.add(lblBaslik, BorderLayout.NORTH);
         kart.add(lblAciklama, BorderLayout.CENTER);
 
+        JPanel sifreFormu = new JPanel(new GridLayout(hastaHesabi ? 5 : 4, 2, 8, 8));
+        sifreFormu.setOpaque(false);
+        String dogrulamaEtiketi = hastaHesabi ? "T.C. Kimlik No" : "Mevcut şifre";
+        String[] formEtiketleri = hastaHesabi
+                ? new String[]{"Kullanıcı adı", dogrulamaEtiketi, "Kayıtlı telefon", "Yeni şifre", "Şifre tekrar"}
+                : new String[]{"Kullanıcı adı", dogrulamaEtiketi, "Yeni şifre", "Şifre tekrar"};
+        for (String etiket : formEtiketleri) {
+            JLabel lbl = new JLabel(etiket);
+            lbl.setForeground(TemaYoneticisi.birincilMetin());
+            sifreFormu.add(lbl);
+            if (etiket.equals("Kullanıcı adı")) sifreFormu.add(txtBilgi);
+            else if (etiket.equals(dogrulamaEtiketi)) sifreFormu.add(txtDogrulama);
+            else if (etiket.equals("Kayıtlı telefon")) sifreFormu.add(txtEkDogrulama);
+            else if (etiket.equals("Yeni şifre")) sifreFormu.add(txtYeniSifre);
+            else sifreFormu.add(txtYeniSifreTekrar);
+        }
         JPanel merkezAlt = new JPanel(new BorderLayout(0, 10));
         merkezAlt.setOpaque(false);
-        merkezAlt.add(txtBilgi, BorderLayout.CENTER);
+        merkezAlt.add(sifreFormu, BorderLayout.CENTER);
         merkezAlt.add(alt, BorderLayout.SOUTH);
         kart.add(merkezAlt, BorderLayout.SOUTH);
 
@@ -299,10 +371,93 @@ public class GirisEkrani extends JFrame {
         dialog.setVisible(true);
     }
 
+    private void temaUygulaAlan(JPasswordField alan) {
+        alan.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        alan.setBackground(TemaYoneticisi.inputArkaPlan());
+        alan.setForeground(TemaYoneticisi.birincilMetin());
+        alan.setCaretColor(TemaYoneticisi.birincilMetin());
+    }
+
+    private void kayitPenceresiAc() {
+        if (!"Hasta".equals(seciliServisRolu())) {
+            AcilirBildirim.goster(this, "Hasta Kaydı", "Yeni hesap kaydı yalnızca hasta rolü için açılabilir.", AcilirBildirim.Tur.BILGI);
+            return;
+        }
+        JDialog dialog = new JDialog(this, "Hasta Hesabı Oluştur", true);
+        dialog.setSize(520, 490);
+        dialog.setLocationRelativeTo(this);
+        KartPanelTasarimi kart = new KartPanelTasarimi(new BorderLayout(10, 10));
+        kart.setBorder(new EmptyBorder(18, 20, 18, 20));
+        JLabel baslik = new JLabel("Yeni Hasta Kaydı");
+        baslik.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        baslik.setForeground(TemaYoneticisi.birincilMetin());
+
+        String[] etiketler = {"Ad Soyad", "Kullanıcı Adı", "T.C. Kimlik No", "Yaş", "Telefon", "Alerji", "Şifre", "Şifre (tekrar)"};
+        JTextField[] alanlar = new JTextField[etiketler.length];
+        JPanel form = new JPanel(new GridLayout(etiketler.length, 2, 8, 8));
+        form.setOpaque(false);
+        for (int i = 0; i < etiketler.length; i++) {
+            JLabel etiket = new JLabel(etiketler[i]);
+            etiket.setForeground(TemaYoneticisi.birincilMetin());
+            form.add(etiket);
+            if (i >= 6) {
+                alanlar[i] = new JPasswordField();
+                temaUygulaAlan((JPasswordField) alanlar[i]);
+            } else if (i == 2) {
+                alanlar[i] = new MaskeliMetinKutusu(MaskeliMetinKutusu.MaskeTuru.TC_KIMLIK, "11 hane");
+                ((MaskeliMetinKutusu) alanlar[i]).temaUygula();
+            } else if (i == 3) {
+                alanlar[i] = new MaskeliMetinKutusu(MaskeliMetinKutusu.MaskeTuru.SADECE_SAYI, "Yaş");
+                ((MaskeliMetinKutusu) alanlar[i]).temaUygula();
+            } else if (i == 4) {
+                alanlar[i] = new MaskeliMetinKutusu(MaskeliMetinKutusu.MaskeTuru.TELEFON, "11 hane");
+                ((MaskeliMetinKutusu) alanlar[i]).temaUygula();
+            } else {
+                alanlar[i] = new MetinKutusuTasarimi(etiketler[i]);
+                ((MetinKutusuTasarimi) alanlar[i]).temaUygula();
+            }
+            form.add(alanlar[i]);
+        }
+
+        JPanel alt = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        alt.setOpaque(false);
+        ButonTasarimi vazgec = new ButonTasarimi("Vazgeç", TemaYoneticisi.kritik());
+        vazgec.addActionListener(e -> dialog.dispose());
+        ButonTasarimi olustur = new ButonTasarimi("Hesap Oluştur", TemaYoneticisi.basari());
+        olustur.addActionListener(e -> {
+            try {
+                String sifre = alanlar[6].getText();
+                if (!sifre.equals(alanlar[7].getText())) {
+                    throw new IllegalArgumentException("Şifre alanları eşleşmiyor.");
+                }
+                int yas = Integer.parseInt(alanlar[3].getText().trim());
+                dogrulamaServisi.hastaKaydet(alanlar[0].getText(), alanlar[1].getText(), sifre,
+                        alanlar[2].getText(), yas, alanlar[4].getText(), alanlar[5].getText());
+                IslemGecmisiServisi.kaydet(alanlar[0].getText().trim(), "Hasta",
+                        "Hasta hesabı oluşturuldu", "-");
+                txtKullaniciAdi.setText(alanlar[1].getText().trim());
+                txtSifre.setText(sifre);
+                dialog.dispose();
+                AcilirBildirim.goster(this, "Kayıt Başarılı", "Hesabınız oluşturuldu. Giriş Yap düğmesine basın.", AcilirBildirim.Tur.BASARI);
+            } catch (NumberFormatException ex) {
+                AcilirBildirim.goster(dialog, "Yaş Geçersiz", "Yaş alanına geçerli bir sayı girin.", AcilirBildirim.Tur.UYARI);
+            } catch (IllegalArgumentException ex) {
+                AcilirBildirim.goster(dialog, "Kayıt Oluşturulamadı", ex.getMessage(), AcilirBildirim.Tur.HATA);
+            }
+        });
+        alt.add(vazgec);
+        alt.add(olustur);
+        kart.add(baslik, BorderLayout.NORTH);
+        kart.add(form, BorderLayout.CENTER);
+        kart.add(alt, BorderLayout.SOUTH);
+        dialog.setContentPane(kart);
+        dialog.setVisible(true);
+    }
+
     private void girisYap() {
         String sifre = new String(txtSifre.getPassword());
         try {
-            Kullanici kullanici = dogrulamaServisi.girisYap(seciliServisRolu(), "", sifre);
+            Kullanici kullanici = dogrulamaServisi.girisYap(seciliServisRolu(), txtKullaniciAdi.getText(), sifre);
             AnaPanel anaPanel = new AnaPanel(kullanici);
             anaPanel.setVisible(true);
             dispose();
@@ -320,6 +475,16 @@ public class GirisEkrani extends JFrame {
         for (KompaktRolKarti kart : rolKartlari) {
             kart.setSecili(kart.getKod().equals(seciliRolKod));
         }
+        String yeniRol = seciliServisRolu();
+        String mevcutAd = txtKullaniciAdi.getText().trim();
+        if (mevcutAd.isEmpty() || mevcutAd.equalsIgnoreCase("hasta") || mevcutAd.equalsIgnoreCase("doktor")
+                || mevcutAd.equalsIgnoreCase("hemsire") || mevcutAd.equalsIgnoreCase("yonetici")) {
+            txtKullaniciAdi.setText(yeniRol.equals("Hasta") ? "hasta"
+                    : yeniRol.equals("Doktor") ? "doktor"
+                    : yeniRol.equals("Hemşire") ? "hemsire" : "yonetici");
+        }
+        btnKayitOl.setVisible(yeniRol.equals("Hasta"));
+        btnSifreUnuttum.setText(yeniRol.equals("Hasta") ? "Şifremi Unuttum" : "Şifre Değiştir");
     }
 
     private void temaUygula() {
@@ -329,8 +494,11 @@ public class GirisEkrani extends JFrame {
 
         lblMarkaBaslik.setForeground(metin);
         lblMarkaAlt.setForeground(ikincil);
+        lblUstBaslik.setForeground(metin);
         lblRolBaslik.setForeground(metin);
+        lblKullaniciBaslik.setForeground(metin);
         lblSifreBaslik.setForeground(metin);
+        txtKullaniciAdi.temaUygula();
 
         txtSifre.setBackground(TemaYoneticisi.inputArkaPlan());
         txtSifre.setForeground(metin);
@@ -344,6 +512,9 @@ public class GirisEkrani extends JFrame {
         btnGoz.setForeground(metin);
 
         btnSifreUnuttum.setForeground(
+                TemaYoneticisi.isKaranlikMod() ? new Color(125, 211, 252) : TemaYoneticisi.anaVurgu()
+        );
+        btnKayitOl.setForeground(
                 TemaYoneticisi.isKaranlikMod() ? new Color(125, 211, 252) : TemaYoneticisi.anaVurgu()
         );
 

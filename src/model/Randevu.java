@@ -2,8 +2,10 @@ package model;
 
 import Tasarimlar.TemaYoneticisi;
 import java.awt.Color;
+import java.io.Serializable;
 
-public class Randevu {
+public class Randevu implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String randevuNo;
     private String tcKimlik;
     private String hastaAdSoyad;
@@ -16,6 +18,11 @@ public class Randevu {
     private String sikayet;
     private String aciliyetSeviyesi; // KRİTİK, YÜKSEK, ORTA, NORMAL
     private String durum;           // Onaylandı, Beklemede, Tamamlandı
+    private String tani = "";
+    private String muayeneNotu = "";
+    private String tedaviPlani = "";
+    private String muayeneYapan = "";
+    private String muayeneTarihi = "";
 
     public Randevu(String randevuNo, String tcKimlik, String hastaAdSoyad, int hastaYas,
                    String telefon, String alerji, String brans, String doktorAdi,
@@ -47,6 +54,21 @@ public class Randevu {
     public String getAciliyetSeviyesi() { return aciliyetSeviyesi; }
     public String getDurum() { return durum; }
     public void setDurum(String durum) { this.durum = durum; }
+    public String getTani() { return tani; }
+    public String getMuayeneNotu() { return muayeneNotu; }
+    public String getTedaviPlani() { return tedaviPlani; }
+    public String getMuayeneYapan() { return muayeneYapan; }
+    public String getMuayeneTarihi() { return muayeneTarihi; }
+    public boolean muayeneKaydiVarMi() { return !tani.isBlank() || !muayeneNotu.isBlank(); }
+
+    public void muayeneBilgileriniAyarla(String tani, String muayeneNotu, String tedaviPlani,
+                                         String muayeneYapan, String muayeneTarihi) {
+        this.tani = tani == null ? "" : tani.trim();
+        this.muayeneNotu = muayeneNotu == null ? "" : muayeneNotu.trim();
+        this.tedaviPlani = tedaviPlani == null ? "" : tedaviPlani.trim();
+        this.muayeneYapan = muayeneYapan == null ? "" : muayeneYapan.trim();
+        this.muayeneTarihi = muayeneTarihi == null ? "" : muayeneTarihi.trim();
+    }
 
     public boolean alerjiVarMi() {
         return alerji != null

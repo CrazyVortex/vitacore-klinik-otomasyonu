@@ -1,6 +1,9 @@
 package model;
 
-public class IletisimBilgisi {
+import java.io.Serializable;
+
+public class IletisimBilgisi implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String gonderenAd;
     private String iletisimKanali;
     private String konu;

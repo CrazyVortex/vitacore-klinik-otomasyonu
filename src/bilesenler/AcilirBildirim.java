@@ -25,6 +25,10 @@ public class AcilirBildirim {
     }
 
     public static void goster(Component ebeveyn, String baslik, String mesaj, Tur tur) {
+        goster(ebeveyn, baslik, mesaj, renkGetir(tur));
+    }
+
+    public static void goster(Component ebeveyn, String baslik, String mesaj, Color vurgu) {
         Window pencere = SwingUtilities.getWindowAncestor(ebeveyn);
         JDialog dialog = (pencere instanceof JFrame)
                 ? new JDialog((JFrame) pencere, true)
@@ -33,7 +37,6 @@ public class AcilirBildirim {
         dialog.setUndecorated(true);
         dialog.setBackground(new Color(0, 0, 0, 0));
 
-        Color vurgu = renkGetir(tur);
         KartPanelTasarimi kart = new KartPanelTasarimi(new BorderLayout(12, 12));
         kart.setOzelKenarlikRengi(vurgu);
         kart.setBorder(new EmptyBorder(18, 22, 18, 22));

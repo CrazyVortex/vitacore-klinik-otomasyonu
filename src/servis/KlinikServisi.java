@@ -13,7 +13,7 @@ import java.util.Locale;
 public class KlinikServisi {
     private final List<Doktor> doktorlar = new ArrayList<>();
     private final List<DuyuruHaber> haberler = new ArrayList<>();
-    private final List<IletisimBilgisi> mesajlar = new ArrayList<>();
+    private final List<IletisimBilgisi> mesajlar = VeriDeposu.veriGetir().getMesajlar();
     private final String[] klinikGorselleri = {"klinik_1.png", "klinik_2.png", "klinik_3.png"};
 
     public KlinikServisi() {
@@ -89,11 +89,13 @@ public class KlinikServisi {
     }
 
     private void varsayilanMesajlariYukle() {
+        if (!mesajlar.isEmpty()) return;
         String simdi = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));
         mesajlar.add(new IletisimBilgisi(
                 "Sistem", "Hasta Danışma", "Hoş Geldiniz",
                 "VitaCore danışma hattı aktiftir; randevu, tahlil ve poliklinik sorularınızı iletebilirsiniz.", simdi
         ));
+        VeriDeposu.kaydet();
     }
 
     public List<Doktor> getDoktorlar() {
@@ -152,6 +154,7 @@ public class KlinikServisi {
                 mesaj.trim(),
                 zaman
         ));
+        VeriDeposu.kaydet();
     }
 
     public List<IletisimBilgisi> getMesajlar() {

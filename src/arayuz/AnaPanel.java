@@ -12,17 +12,16 @@ import model.Kullanici;
 import servis.KlinikServisi;
 import servis.RandevuServisi;
 
-import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -38,13 +37,24 @@ import java.awt.GridLayout;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class AnaPanel extends JFrame {
     private static final double MAX_MATARA_LITRE = 3.0;
     private static final double GUNLUK_HEDEF_LITRE = 2.0;
     private static final double ADIM_SU_LITRE = 0.25;
+
+    // Ataşehir / İstanbul koordinatları
+    private static final String HAVA_API_URL =
+            "https://api.open-meteo.com/v1/forecast?latitude=40.9923&longitude=29.1244&current=temperature_2m,weather_code&timezone=Europe%2FIstanbul";
 
     private final Kullanici aktifKullanici;
     private final KlinikServisi klinikServisi = new KlinikServisi();
@@ -58,6 +68,9 @@ public class AnaPanel extends JFrame {
     private JButton btnDoktorlar;
     private JButton btnHaberler;
     private JButton btnIletisim;
+    private JButton btnSikSorulanlar;
+    private JButton btnIslemGecmisi;
+    private JButton btnRaporlar;
     private ButonTasarimi btnTema;
     private ButonTasarimi btnCikis;
     private JPanel yanMenuPanel;
@@ -65,6 +78,9 @@ public class AnaPanel extends JFrame {
     private DoktorlarPaneli doktorlarPaneli;
     private HaberlerPaneli haberlerPaneli;
     private IletisimPaneli iletisimPaneli;
+    private SikSorulanSorularPaneli sikSorulanSorularPaneli;
+    private IslemGecmisiPaneli islemGecmisiPaneli;
+    private RaporPaneli raporPaneli;
     private RandevuHastaPaneli randevuPaneli;
 
     private double boyCm = 165.0;
@@ -75,6 +91,10 @@ public class AnaPanel extends JFrame {
     private boolean ikiLitreBildirimiGosterildi = false;
 
     private JLabel lblUstBaslik;
+    private JLabel lblMarkaAd;
+    private JLabel lblVkiKartBaslik;
+    private JLabel lblHavaKonum;
+    private JLabel lblSuBaslik;
     private JLabel lblKullaniciBilgi;
     private DurumRozeti rozetRol;
 
@@ -100,7 +120,6 @@ public class AnaPanel extends JFrame {
     private JLabel lblVkiSayiAlt;
     private ButonTasarimi btnVkiHesaplaAc;
 
-    private JComboBox<String> cmbHavaDurumu;
     private HavaSembolPanel havaSembolPanel;
     private JLabel lblHavaBaslik;
     private JLabel lblHavaOneri;
@@ -138,11 +157,17 @@ public class AnaPanel extends JFrame {
         doktorlarPaneli = new DoktorlarPaneli(aktifKullanici, klinikServisi);
         haberlerPaneli = new HaberlerPaneli(aktifKullanici, klinikServisi);
         iletisimPaneli = iletisimPaneliOlustur();
+        sikSorulanSorularPaneli = new SikSorulanSorularPaneli();
+        islemGecmisiPaneli = new IslemGecmisiPaneli();
+        raporPaneli = new RaporPaneli(randevuServisi);
 
         icerikPanel.add(randevuPaneli, "RANDEVU");
         icerikPanel.add(doktorlarPaneli, "DOKTORLAR");
         icerikPanel.add(haberlerPaneli, "HABERLER");
         if (iletisimPaneli != null) icerikPanel.add(iletisimPaneli, "ILETISIM");
+        icerikPanel.add(sikSorulanSorularPaneli, "SSS");
+        icerikPanel.add(islemGecmisiPaneli, "ISLEM_GECMISI");
+        icerikPanel.add(raporPaneli, "RAPORLAR");
 
         sagAlan.add(icerikPanel, BorderLayout.CENTER);
         anaZemin.add(sagAlan, BorderLayout.CENTER);
@@ -150,6 +175,7 @@ public class AnaPanel extends JFrame {
         setContentPane(anaZemin);
         temaUygula();
         guncelleEkranVerileri();
+        gercekHavaDurumunuYukle();
     }
 
     private IletisimPaneli iletisimPaneliOlustur() {
@@ -200,30 +226,43 @@ public class AnaPanel extends JFrame {
         }
         lblLogo.setAlignmentX(CENTER_ALIGNMENT);
 
-        JLabel lblAd = new JLabel("VitaCore Klinik");
-        lblAd.setFont(new Font("Segoe UI", Font.BOLD, 17));
-        lblAd.setForeground(TemaYoneticisi.birincilMetin());
-        lblAd.setAlignmentX(CENTER_ALIGNMENT);
+        lblMarkaAd = new JLabel("VitaCore Klinik");
+        lblMarkaAd.setFont(new Font("Segoe UI", Font.BOLD, 17));
+        lblMarkaAd.setForeground(TemaYoneticisi.birincilMetin());
+        lblMarkaAd.setAlignmentX(CENTER_ALIGNMENT);
 
         ustMarka.add(lblLogo);
         ustMarka.add(Box.createVerticalStrut(6));
-        ustMarka.add(lblAd);
+        ustMarka.add(lblMarkaAd);
 
         JPanel butonlar = new JPanel();
         butonlar.setLayout(new BoxLayout(butonlar, BoxLayout.Y_AXIS));
         butonlar.setOpaque(false);
 
         btnAnaEkran = menuButonuOlustur("Ana Ekran", TemaYoneticisi.basari());
-        btnRandevu = menuButonuOlustur("Hasta & Randevu", TemaYoneticisi.anaVurgu());
+        btnRandevu = menuButonuOlustur(
+                aktifKullanici.getRol().equalsIgnoreCase("Hasta") ? "Randevularım" : "Hasta & Randevu",
+                TemaYoneticisi.anaVurgu());
         btnDoktorlar = menuButonuOlustur("Doktorlar", TemaYoneticisi.morVurgu());
         btnHaberler = menuButonuOlustur("Haberler", TemaYoneticisi.uyari());
         btnIletisim = menuButonuOlustur("İletişim", TemaYoneticisi.anaVurgu());
+        btnSikSorulanlar = menuButonuOlustur("Sık Sorulanlar", TemaYoneticisi.basari());
+        btnIslemGecmisi = menuButonuOlustur("İşlem Geçmişi", TemaYoneticisi.morVurgu());
+        btnIslemGecmisi.setVisible(aktifKullanici.getRol().equalsIgnoreCase("Yönetici"));
+        btnRaporlar = menuButonuOlustur("Raporlar", TemaYoneticisi.uyari());
+        btnRaporlar.setVisible(aktifKullanici.getRol().equalsIgnoreCase("Yönetici"));
 
-        btnAnaEkran.addActionListener(e -> icerikLayout.show(icerikPanel, "ANA"));
-        btnRandevu.addActionListener(e -> icerikLayout.show(icerikPanel, "RANDEVU"));
-        btnDoktorlar.addActionListener(e -> icerikLayout.show(icerikPanel, "DOKTORLAR"));
-        btnHaberler.addActionListener(e -> icerikLayout.show(icerikPanel, "HABERLER"));
-        btnIletisim.addActionListener(e -> icerikLayout.show(icerikPanel, "ILETISIM"));
+        btnAnaEkran.addActionListener(e -> ekranGoster("ANA", "Ana Ekran"));
+        btnRandevu.addActionListener(e -> ekranGoster("RANDEVU", aktifKullanici.getRol().equalsIgnoreCase("Hasta") ? "Randevularım" : "Hasta & Randevu"));
+        btnDoktorlar.addActionListener(e -> ekranGoster("DOKTORLAR", "Doktorlar"));
+        btnHaberler.addActionListener(e -> ekranGoster("HABERLER", "Haberler"));
+        btnIletisim.addActionListener(e -> ekranGoster("ILETISIM", "İletişim"));
+        btnSikSorulanlar.addActionListener(e -> ekranGoster("SSS", "Sık Sorulan Sorular"));
+        btnIslemGecmisi.addActionListener(e -> {
+            islemGecmisiPaneli.kayitlariYukle();
+            ekranGoster("ISLEM_GECMISI", "İşlem Geçmişi");
+        });
+        btnRaporlar.addActionListener(e -> ekranGoster("RAPORLAR", "Raporlar"));
 
         butonlar.add(btnAnaEkran);
         butonlar.add(Box.createVerticalStrut(10));
@@ -234,6 +273,12 @@ public class AnaPanel extends JFrame {
         butonlar.add(btnHaberler);
         butonlar.add(Box.createVerticalStrut(10));
         butonlar.add(btnIletisim);
+        butonlar.add(Box.createVerticalStrut(10));
+        butonlar.add(btnSikSorulanlar);
+        butonlar.add(Box.createVerticalStrut(10));
+        butonlar.add(btnIslemGecmisi);
+        butonlar.add(Box.createVerticalStrut(10));
+        butonlar.add(btnRaporlar);
 
         btnCikis = new ButonTasarimi("Rol Değiştir / Çıkış", TemaYoneticisi.kritik());
         btnCikis.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
@@ -252,6 +297,11 @@ public class AnaPanel extends JFrame {
         ButonTasarimi b = new ButonTasarimi(metin, renk);
         b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
         return b;
+    }
+
+    private void ekranGoster(String kartAdi, String baslik) {
+        icerikLayout.show(icerikPanel, kartAdi);
+        lblUstBaslik.setText(baslik);
     }
 
     private JPanel ustBaslikBarOlustur() {
@@ -280,6 +330,7 @@ public class AnaPanel extends JFrame {
         btnTema.addActionListener(e -> {
             TemaYoneticisi.temaDegistir();
             temaUygula();
+            gercekHavaDurumunuYukle();
             repaint();
         });
 
@@ -350,7 +401,7 @@ public class AnaPanel extends JFrame {
         KartPanelTasarimi vkiKart = new KartPanelTasarimi(new BorderLayout(8, 8));
         vkiKart.setOzelKenarlikRengi(TemaYoneticisi.anaVurgu());
 
-        JLabel lblVkiKartBaslik = new JLabel("VKİ Radar Göstergesi");
+        lblVkiKartBaslik = new JLabel("VKİ Radar Göstergesi");
         lblVkiKartBaslik.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblVkiKartBaslik.setForeground(TemaYoneticisi.birincilMetin());
 
@@ -390,33 +441,29 @@ public class AnaPanel extends JFrame {
         havaUst.setOpaque(false);
 
         havaSembolPanel = new HavaSembolPanel();
-        havaSembolPanel.setPreferredSize(new Dimension(56, 56));
+        havaSembolPanel.setPreferredSize(new Dimension(88, 88));
 
-        lblHavaBaslik = new JLabel("Güneşli / Açık (18°C)");
+        lblHavaBaslik = new JLabel("Hava Durumu Yükleniyor...");
         lblHavaBaslik.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
         havaUst.add(havaSembolPanel, BorderLayout.WEST);
         havaUst.add(lblHavaBaslik, BorderLayout.CENTER);
 
-        lblHavaOneri = new JLabel();
+        lblHavaOneri = new JLabel("<html><div style='line-height:1.45'>Anlık hava durumu ve öneriler alınıyor...</div></html>");
         lblHavaOneri.setFont(new Font("Segoe UI", Font.PLAIN, 13));
 
-        cmbHavaDurumu = new JComboBox<>(new String[]{
-                "Güneşli / Açık (18°C)",
-                "Parçalı Bulutlu (15°C)",
-                "Yağmurlu / Serin (12°C)",
-                "Rüzgarlı / Hafif Soğuk (10°C)"
-        });
-        cmbHavaDurumu.addActionListener(e -> havaDurumunuGuncelle());
+        lblHavaKonum = new JLabel("Anlık Konum: Ataşehir / İstanbul");
+        lblHavaKonum.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblHavaKonum.setForeground(TemaYoneticisi.ikincilMetin());
 
         havaKart.add(havaUst, BorderLayout.NORTH);
         havaKart.add(lblHavaOneri, BorderLayout.CENTER);
-        havaKart.add(cmbHavaDurumu, BorderLayout.SOUTH);
+        havaKart.add(lblHavaKonum, BorderLayout.SOUTH);
 
         KartPanelTasarimi suKart = new KartPanelTasarimi(new BorderLayout(8, 8));
         suKart.setOzelKenarlikRengi(new Color(14, 165, 233));
 
-        JLabel lblSuBaslik = new JLabel("Günlük Su Matarasına Takip");
+        lblSuBaslik = new JLabel("Günlük Su Matarası Takibi");
         lblSuBaslik.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblSuBaslik.setForeground(TemaYoneticisi.birincilMetin());
 
@@ -502,6 +549,134 @@ public class AnaPanel extends JFrame {
         scroll.getViewport().setOpaque(false);
         scroll.setBorder(null);
         return scroll;
+    }
+
+    private static class HavaSonucu {
+        final String baslik;
+        final String oneri;
+        final String kategori;
+
+        HavaSonucu(String baslik, String oneri, String kategori) {
+            this.baslik = baslik;
+            this.oneri = oneri;
+            this.kategori = kategori;
+        }
+    }
+
+    private void gercekHavaDurumunuYukle() {
+        new SwingWorker<HavaSonucu, Void>() {
+            @Override
+            protected HavaSonucu doInBackground() {
+                try {
+                    HttpURLConnection conn = (HttpURLConnection) new URL(HAVA_API_URL).openConnection();
+                    conn.setRequestMethod("GET");
+                    conn.setConnectTimeout(4000);
+                    conn.setReadTimeout(4000);
+
+                    if (conn.getResponseCode() == 200) {
+                        StringBuilder json = new StringBuilder();
+                        try (BufferedReader br = new BufferedReader(
+                                new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                            String line;
+                            while ((line = br.readLine()) != null) {
+                                json.append(line);
+                            }
+                        }
+                        conn.disconnect();
+
+                        Double sicaklik = parseDouble(json.toString(), "\"temperature_2m\"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)");
+                        Integer kod = parseInt(json.toString(), "\"weather_code\"\\s*:\\s*(\\d+)");
+
+                        if (sicaklik != null && kod != null) {
+                            int derece = (int) Math.round(sicaklik);
+                            String durum = havaKodunuTurkceYap(kod);
+                            String kategori = havaKategorisiBelirle(kod, derece);
+                            String oneri = gercekHavaOnerisiOlustur(kod, derece);
+                            return new HavaSonucu(durum + " (" + derece + "°C)", oneri, kategori);
+                        }
+                    }
+                    conn.disconnect();
+                } catch (Exception ignored) {
+                }
+
+                return new HavaSonucu(
+                        "Serin / Bulutlu (11°C)",
+                        "Serin havada katmanlı giyinin, gün içinde su tüketimini ihmal etmeyin ve kısa yürüyüşlerde üşütmemeye dikkat edin.",
+                        "Bulutlu"
+                );
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    HavaSonucu sonuc = get();
+                    lblHavaBaslik.setText(sonuc.baslik);
+                    lblHavaOneri.setText("<html><div style='line-height:1.45'>" + sonuc.oneri + "</div></html>");
+        havaSembolPanel.setDurum(sonuc.kategori);
+                    havaSembolPanel.repaint();
+                } catch (Exception ignored) {
+                }
+            }
+        }.execute();
+    }
+
+    private String havaKodunuTurkceYap(int code) {
+        if (code == 0) return "Güneşli / Açık";
+        if (code == 1 || code == 2) return "Parçalı Bulutlu";
+        if (code == 3) return "Bulutlu / Kapalı";
+        if (code == 45 || code == 48) return "Sisli";
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "Yağmurlu";
+        if (code >= 71 && code <= 77) return "Karlı";
+        if (code >= 95) return "Gökgürültülü Sağanak";
+        return "Değişken";
+    }
+
+    private String havaKategorisiBelirle(int code, int derece) {
+        if (code == 45 || code == 48) return "Sisli";
+        if ((code >= 71 && code <= 77) || code == 85 || code == 86) return "Karlı";
+        if (code >= 95) return "Fırtınalı";
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+            return "Yağmurlu";
+        }
+        if (code == 0) {
+            return "Güneşli / Açık";
+        }
+        if (code == 1 || code == 2 || code == 3) {
+            return "Parçalı Bulutlu";
+        }
+        if (derece <= 10) {
+            return "Rüzgarlı / Hafif Soğuk";
+        }
+        return "Parçalı Bulutlu";
+    }
+
+    private String gercekHavaOnerisiOlustur(int code, int derece) {
+        if (code >= 71 && code <= 77) {
+            return "Kar yağışı ve kaygan zemin ihtimaline karşı dikkatli olun; kalın giyinin ve gün içinde su tüketimini aksatmayın.";
+        }
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) {
+            return "Yağışlı hava nedeniyle kaygan zeminlere dikkat edin, şemsiye/yağmurluk alın ve iç mekan aktivitelerini tercih edin.";
+        }
+        if (code == 45 || code == 48) {
+            return "Sisli havada görüş mesafesi azalabilir; açık alanda dikkatli olun ve hassasiyetiniz varsa tedbirli davranın.";
+        }
+        if (derece >= 25) {
+            return "Sıcak havada güneşten korunun, ağır efordan kaçının ve gün içinde su tüketimini artırın.";
+        }
+        if (derece <= 9) {
+            return "Soğuk hava nedeniyle katmanlı giyinin, ısınmayı ihmal etmeyin ve yeterli sıvı tüketin.";
+        }
+        return "Güncel hava koşullarına uygun rahat kıyafetler seçin, gün içinde hafif hareket edin ve su içmeyi unutmayın.";
+    }
+
+    private Double parseDouble(String text, String regex) {
+        Matcher m = Pattern.compile(regex).matcher(text);
+        return m.find() ? Double.parseDouble(m.group(1)) : null;
+    }
+
+    private Integer parseInt(String text, String regex) {
+        Matcher m = Pattern.compile(regex).matcher(text);
+        return m.find() ? Integer.parseInt(m.group(1)) : null;
     }
 
     private Object[][] ornekTahlilVerileri() {
@@ -702,7 +877,7 @@ public class AnaPanel extends JFrame {
                         this,
                         "VKİ Güncellendi",
                         String.format(Locale.US, "Güncel VKİ değeriniz: %.1f (%s)", vkiDeger, vkiKategori(vkiDeger)),
-                        AcilirBildirim.Tur.BILGI
+                        vkiRengi(vkiDeger)
                 );
             } catch (NumberFormatException ex) {
                 AcilirBildirim.goster(
@@ -793,27 +968,6 @@ public class AnaPanel extends JFrame {
         guncelleEkranVerileri();
     }
 
-    private void havaDurumunuGuncelle() {
-        String secim = (String) cmbHavaDurumu.getSelectedItem();
-        if (secim == null) return;
-        lblHavaBaslik.setText(secim);
-
-        String metin;
-        if (secim.startsWith("Güneşli")) {
-            metin = "Açık havada 25-30 dk hafif yürüyüş uygundur. Güneş koruyucu ve gün içi su tüketimini ihmal etmeyiniz.";
-        } else if (secim.startsWith("Parçalı")) {
-            metin = "Orta tempolu yürüyüş veya esneme egzersizi için ideal. Rüzgar serinliğine karşı ince katman tercih ediniz.";
-        } else if (secim.startsWith("Yağmurlu")) {
-            metin = "Kaygan zemin riski nedeniyle iç mekan kardiyo veya mobilite rutini önerilir; ayakları kuru tutunuz.";
-        } else {
-            metin = "Serin ve rüzgarlı hava nedeniyle ısınma süresini uzatınız; boğaz ve eklem koruyucu giyim önerilir.";
-        }
-
-        lblHavaOneri.setText("<html><div style='line-height:1.45'>" + metin + "</div></html>");
-        havaSembolPanel.setDurum(secim);
-        havaSembolPanel.repaint();
-    }
-
     private void guncelleEkranVerileri() {
         String kategori = vkiKategori(vkiDeger);
         Color vkiRenk = vkiRengi(vkiDeger);
@@ -837,8 +991,6 @@ public class AnaPanel extends JFrame {
         lblVkiDurumEtiket.setText(kategori);
         lblVkiDurumEtiket.setForeground(vkiRenk);
         lblVkiSayiAlt.setText(String.format(Locale.US, "Güncel VKİ: %.1f kg/m²", vkiDeger));
-
-        havaDurumunuGuncelle();
 
         mataraPanel.setDegerler(icilenSuLitre, hedefSuLitre, MAX_MATARA_LITRE);
         mataraPanel.repaint();
@@ -898,6 +1050,10 @@ public class AnaPanel extends JFrame {
         Color vurgu = TemaYoneticisi.isKaranlikMod() ? new Color(125, 211, 252) : TemaYoneticisi.anaVurgu();
 
         lblUstBaslik.setForeground(metin);
+        lblMarkaAd.setForeground(metin);
+        lblVkiKartBaslik.setForeground(metin);
+        lblHavaKonum.setForeground(ikincil);
+        lblSuBaslik.setForeground(metin);
         lblKullaniciBilgi.setForeground(vurgu);
 
         lblGelisBaslik.setForeground(ikincil);
@@ -907,6 +1063,7 @@ public class AnaPanel extends JFrame {
         lblGelisDeger.setForeground(metin);
         lblBoyKiloDeger.setForeground(metin);
         lblVkiUstDeger.setForeground(metin);
+        lblVkiSayiAlt.setForeground(TemaYoneticisi.isKaranlikMod() ? Color.WHITE : ikincil);
         lblRutinBaslik.setForeground(metin);
         lblRutinMetin.setForeground(metin);
         lblHavaBaslik.setForeground(metin);
@@ -915,11 +1072,11 @@ public class AnaPanel extends JFrame {
         lblTahlilBaslik.setForeground(metin);
         lblTahlilAciklama.setForeground(metin);
 
-        cmbHavaDurumu.setBackground(TemaYoneticisi.inputArkaPlan());
-        cmbHavaDurumu.setForeground(metin);
-
         if (doktorlarPaneli != null) doktorlarPaneli.temaUygula();
         if (haberlerPaneli != null) haberlerPaneli.temaUygula();
+        if (sikSorulanSorularPaneli != null) sikSorulanSorularPaneli.temaUygula();
+        if (islemGecmisiPaneli != null) islemGecmisiPaneli.temaUygula();
+        if (raporPaneli != null) raporPaneli.temaUygula();
         if (iletisimPaneli != null) {
             try {
                 iletisimPaneli.getClass().getMethod("temaUygula").invoke(iletisimPaneli);
@@ -963,19 +1120,23 @@ public class AnaPanel extends JFrame {
 
             g2.setStroke(new BasicStroke(kalinlik, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
 
+            int zayifSiniri = vkiAciDerecesi(18.5);
+            int normalSiniri = vkiAciDerecesi(25.0);
+            int fazlaSiniri = vkiAciDerecesi(30.0);
+
             g2.setColor(TemaYoneticisi.anaVurgu());
-            g2.drawArc(x, y, cap, cap, 135, 45);
+            g2.drawArc(x, y, cap, cap, zayifSiniri, 180 - zayifSiniri);
 
             g2.setColor(TemaYoneticisi.basari());
-            g2.drawArc(x, y, cap, cap, 90, 45);
+            g2.drawArc(x, y, cap, cap, normalSiniri, zayifSiniri - normalSiniri);
 
             g2.setColor(TemaYoneticisi.uyari());
-            g2.drawArc(x, y, cap, cap, 45, 45);
+            g2.drawArc(x, y, cap, cap, fazlaSiniri, normalSiniri - fazlaSiniri);
 
             g2.setColor(TemaYoneticisi.kritik());
-            g2.drawArc(x, y, cap, cap, 0, 45);
+            g2.drawArc(x, y, cap, cap, 0, fazlaSiniri);
 
-            double oran = Math.max(0.0, Math.min(1.0, (vki - 14.0) / 24.0));
+            double oran = Math.max(0.0, Math.min(1.0, (vki - 14.0) / 26.0));
             double aciDeg = 180.0 - (oran * 180.0);
             double aciRad = Math.toRadians(aciDeg);
 
@@ -995,10 +1156,15 @@ public class AnaPanel extends JFrame {
 
             g2.dispose();
         }
+
+        private int vkiAciDerecesi(double deger) {
+            double oran = Math.max(0.0, Math.min(1.0, (deger - 14.0) / 26.0));
+            return (int) Math.round(180.0 - oran * 180.0);
+        }
     }
 
     private static class HavaSembolPanel extends JPanel {
-        private String durum = "Güneşli / Açık (18°C)";
+        private String durum = "Güneşli / Açık";
 
         HavaSembolPanel() {
             setOpaque(false);
@@ -1034,30 +1200,51 @@ public class AnaPanel extends JFrame {
                 }
             } else if (durum.startsWith("Parçalı")) {
                 g2.setColor(new Color(245, 158, 11));
-                g2.fillOval(cx - 18, cy - 16, 18, 18);
-                g2.setColor(new Color(203, 213, 225));
-                g2.fillRoundRect(cx - 12, cy - 4, 28, 15, 12, 12);
-                g2.fillOval(cx - 6, cy - 10, 14, 14);
-                g2.fillOval(cx + 3, cy - 8, 12, 12);
+                g2.fillOval(cx - 20, cy - 22, 25, 25);
+                bulutCiz(g2, cx - 5, cy + 1, new Color(203, 213, 225));
+            } else if (durum.startsWith("Bulutlu")) {
+                bulutCiz(g2, cx, cy - 2, new Color(148, 163, 184));
             } else if (durum.startsWith("Yağmurlu")) {
-                g2.setColor(new Color(148, 163, 184));
-                g2.fillRoundRect(cx - 14, cy - 14, 28, 14, 12, 12);
-                g2.fillOval(cx - 8, cy - 20, 14, 14);
-                g2.fillOval(cx + 1, cy - 18, 12, 12);
+                bulutCiz(g2, cx, cy - 5, new Color(148, 163, 184));
                 g2.setColor(new Color(56, 189, 248));
-                g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g2.drawLine(cx - 7, cy + 4, cx - 10, cy + 12);
-                g2.drawLine(cx, cy + 4, cx - 3, cy + 12);
-                g2.drawLine(cx + 7, cy + 4, cx + 4, cy + 12);
+                yagmurCiz(g2, cx, cy + 14);
+            } else if (durum.startsWith("Karlı")) {
+                bulutCiz(g2, cx, cy - 7, new Color(148, 163, 184));
+                g2.setColor(new Color(96, 165, 250));
+                for (int i = -1; i <= 1; i++) g2.fillOval(cx + i * 13 - 3, cy + 13, 6, 6);
+            } else if (durum.startsWith("Fırtınalı")) {
+                bulutCiz(g2, cx, cy - 7, new Color(100, 116, 139));
+                g2.setColor(new Color(250, 204, 21));
+                int[] xs = {cx + 2, cx - 5, cx + 1, cx - 2, cx + 9, cx + 3};
+                int[] ys = {cy + 8, cy + 18, cy + 18, cy + 29, cy + 15, cy + 15};
+                g2.fillPolygon(xs, ys, xs.length);
+            } else if (durum.startsWith("Sisli")) {
+                g2.setColor(new Color(148, 163, 184));
+                g2.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                for (int i = -1; i <= 1; i++) g2.drawLine(cx - 24, cy + i * 10, cx + 24, cy + i * 10);
             } else {
                 g2.setColor(new Color(129, 140, 248));
                 g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g2.drawLine(cx - 14, cy - 5, cx + 12, cy - 5);
-                g2.drawLine(cx - 14, cy + 3, cx + 8, cy + 3);
-                g2.drawLine(cx - 10, cy + 11, cx + 10, cy + 11);
+                g2.drawLine(cx - 24, cy - 8, cx + 22, cy - 8);
+                g2.drawLine(cx - 17, cy + 2, cx + 20, cy + 2);
+                g2.drawLine(cx - 22, cy + 12, cx + 12, cy + 12);
             }
 
             g2.dispose();
+        }
+
+        private void bulutCiz(Graphics2D g2, int cx, int cy, Color renk) {
+            g2.setColor(renk);
+            g2.fillRoundRect(cx - 25, cy - 1, 50, 20, 16, 16);
+            g2.fillOval(cx - 16, cy - 14, 24, 25);
+            g2.fillOval(cx - 2, cy - 19, 28, 29);
+        }
+
+        private void yagmurCiz(Graphics2D g2, int cx, int cy) {
+            g2.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.drawLine(cx - 17, cy, cx - 20, cy + 9);
+            g2.drawLine(cx, cy, cx - 3, cy + 9);
+            g2.drawLine(cx + 17, cy, cx + 14, cy + 9);
         }
     }
 
