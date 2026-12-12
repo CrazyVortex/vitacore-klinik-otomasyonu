@@ -11,12 +11,16 @@ import servis.RaporServisi;
 import servis.VeriDeposu;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /** Maven/JUnit gerektirmeyen, ayrı süreçlerde kalıcı veri kontrolü yapan regresyon testi. */
 public final class VitaCoreSelfTest {
     public static void main(String[] args) {
+        if (args.length != 1) {
+            throw new IllegalArgumentException("Kullanım: VitaCoreSelfTest <write|read|recover|corrupt>");
+        }
         switch (args[0]) {
             case "write": yazmaSenaryosu(); break;
             case "read": okumaSenaryosu(false); break;
@@ -35,6 +39,12 @@ public final class VitaCoreSelfTest {
         assertTrue("NORMAL".equals(randevular.aciliyetHesapla(32, "Genel kontrol")), "Normal triaj sınıfı değişti");
         assertTrue("KRİTİK".equals(randevular.aciliyetHesapla(32, "Nefes darlığı")), "Kritik triaj kuralı çalışmadı");
         KimlikDogrulamaServisi hesaplar = new KimlikDogrulamaServisi();
+        assertThrows(() -> hesaplar.hastaKaydet("Test Hasta", "invalid name", "pass123", "10000000214",
+                32, "05551112233", "Yok"), "Kullanıcı adındaki boşluk kabul edildi");
+        assertThrows(() -> hesaplar.hastaKaydet("Test Hasta", "age.test", "pass123", "10000000214",
+                126, "05551112233", "Yok"), "Geçersiz yaş kabul edildi");
+        assertThrows(() -> hesaplar.hastaKaydet("Test Hasta", "phone.test", "pass123", "10000000214",
+                32, "15551112233", "Yok"), "0 ile başlamayan telefon kabul edildi");
         Hasta hasta = hesaplar.hastaKaydet("Test Hasta", "test.patient", "pass123", "10000000214",
                 32, "05551112233", "Yok");
         assertTrue(hasta != null, "Hasta hesabı oluşturulamadı");
@@ -47,6 +57,19 @@ public final class VitaCoreSelfTest {
         String tarih = LocalDate.now().plusDays(8).format(DateTimeFormatter.ofPattern("dd.MM.uuuu"));
         Randevu randevu = randevular.randevuEkle("10000000214", "Test Hasta", 32, "05551112233", "Yok",
                 "Kardiyoloji", "Uzm. Dr. Kerem Kaya", tarih + " 16:00", "Rutin kontrol", "Beklemede");
+        Randevu tamamlananYaklasan = new Randevu("VC-TEST-PAST", "10000000146", "Tamamlanan", 30,
+                "05551112233", "Yok", "Kardiyoloji", "Uzm. Dr. Kerem Kaya", tarih + " 16:30",
+                "Kontrol", "NORMAL", "Tamamlandı");
+        Randevu iptalYaklasan = new Randevu("VC-TEST-CANCEL", "10000000152", "İptal", 30,
+                "05551112233", "Yok", "Kardiyoloji", "Uzm. Dr. Kerem Kaya", tarih + " 17:00",
+                "Kontrol", "NORMAL", "İptal Edildi");
+        LocalDateTime kontrolZamani = LocalDate.now().plusDays(8).atStartOfDay();
+        List<Randevu> yaklasanlar = RandevuServisi.yaklasanlariFiltrele(
+                List.of(randevu, tamamlananYaklasan, iptalYaklasan), kontrolZamani);
+        assertTrue(yaklasanlar.size() == 1 && yaklasanlar.get(0) == randevu,
+                "Yaklaşan randevu filtresi tamamlanan veya iptal edilen kaydı dahil etti");
+        assertTrue(RandevuServisi.yaklasanlariFiltrele(List.of(randevu), kontrolZamani.plusDays(9)).isEmpty(),
+                "Geçmiş randevu yaklaşan olarak gösterildi");
         assertThrows(() -> randevular.randevuEkle("10000000214", "Test Hasta", 32, "05551112233", "Yok",
                 "Kardiyoloji", "Uzm. Dr. Kerem Kaya", tarih + " 16:15", "Rutin kontrol", "Beklemede"),
                 "Çakışan randevu kabul edildi");
@@ -54,8 +77,14 @@ public final class VitaCoreSelfTest {
                 LocalDate.now().plusDays(8), LocalDate.now().plusDays(8));
         assertTrue(gunRaporu.size() == 1, "Tarih filtreli rapor hatalı");
         assertTrue(RaporServisi.ozet(gunRaporu).doktorYogunlugu.size() == 1, "Doktor yoğunluğu özeti hatalı");
+        assertTrue(RaporServisi.filtrele(gunRaporu, "Kardiyoloji", "Beklemede").size() == 1,
+                "Branş ve durum rapor filtresi hatalı");
+        assertTrue(RaporServisi.filtrele(gunRaporu, "Ortopedi", "Beklemede").isEmpty(),
+                "Eşleşmeyen branş rapor filtresinden geçti");
         assertTrue(!RaporServisi.csvSatirlari(gunRaporu).contains("10000000214"), "CSV raporunda kimlik bilgisi sızdı");
         randevular.muayeneKaydet(randevu.getRandevuNo(), "Örnek tanı", "Kontrol bulgusu", "Takip planı", "Test Doktor");
+        assertTrue(RaporServisi.filtrele(gunRaporu, "Kardiyoloji", "Tamamlandı").size() == 1,
+                "Güncel randevu durumu rapor filtresine yansımadı");
         new KlinikServisi().mesajKaydet("Test Hasta", "Hasta Danışma", "Test konusu", "Test mesajı");
         IslemGecmisiServisi.kaydet("Test Hasta", "Hasta", "Test kaydı", randevu.getRandevuNo());
         assertTrue(!IslemGecmisiServisi.tumKayitlariGetir().isEmpty(), "İşlem geçmişine kayıt eklenemedi");
