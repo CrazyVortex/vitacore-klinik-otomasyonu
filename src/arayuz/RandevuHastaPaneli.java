@@ -85,6 +85,7 @@ public class RandevuHastaPaneli extends JPanel {
     private KoyuSecimKutusu cmbDurumFiltre;
     private KoyuSecimKutusu cmbSirala;
     private JCheckBox chkSadeceAlerji;
+    private JCheckBox chkYaklasanlar;
 
     private ButonTasarimi btnOnayla;
     private ButonTasarimi btnSil;
@@ -118,7 +119,7 @@ public class RandevuHastaPaneli extends JPanel {
                 ? "Yönetici Görünümü • T.C. Tam Görünür"
                 : aktifKullanici.getRol().equalsIgnoreCase("Hasta")
                 ? "Kişisel Randevular • Kendi Bilgileriniz Görünür"
-                : "Personel Görünümü • Hasta Adları Açık";
+                : "Hasta & Randevu Yönetimi";
         DurumRozeti rozetOzet = new DurumRozeti(gorunumBilgisi, TemaYoneticisi.anaVurgu());
         solUst.add(lblPanelBaslik);
         solUst.add(rozetOzet);
@@ -172,6 +173,10 @@ public class RandevuHastaPaneli extends JPanel {
         chkSadeceAlerji = new JCheckBox("Sadece Alerjili Hastalar");
         chkSadeceAlerji.setOpaque(false);
         chkSadeceAlerji.addActionListener(e -> tabloyuYenile());
+        chkYaklasanlar = new JCheckBox("Yaklaşan Randevular");
+        chkYaklasanlar.setOpaque(false);
+        chkYaklasanlar.setToolTipText("Yalnızca gelecekteki, iptal edilmemiş ve tamamlanmamış randevuları gösterir.");
+        chkYaklasanlar.addActionListener(e -> tabloyuYenile());
 
         filtrePanel.add(txtAra);
         filtrePanel.add(cmbBransFiltre);
@@ -179,6 +184,7 @@ public class RandevuHastaPaneli extends JPanel {
         filtrePanel.add(cmbDurumFiltre);
         filtrePanel.add(cmbSirala);
         filtrePanel.add(chkSadeceAlerji);
+        filtrePanel.add(chkYaklasanlar);
 
         model = new DefaultTableModel(kolonlar, 0) {
             @Override
@@ -292,9 +298,7 @@ public class RandevuHastaPaneli extends JPanel {
         btnYenidenPlanla = new ButonTasarimi("Seçiliyi Yeniden Planla", TemaYoneticisi.morVurgu());
         btnYenidenPlanla.addActionListener(e -> seciliRandevuyuYenidenPlanla());
 
-        boolean yetkiliMi = aktifKullanici.getRol().equalsIgnoreCase("Doktor")
-                || aktifKullanici.getRol().equalsIgnoreCase("Hemşire")
-                || aktifKullanici.getRol().equalsIgnoreCase("Yönetici");
+        boolean yetkiliMi = aktifKullanici.getRol().equalsIgnoreCase("Yönetici");
         btnOnayla.setEnabled(yetkiliMi);
         btnSil.setEnabled(yetkiliMi || aktifKullanici instanceof Hasta);
         btnYenidenPlanla.setEnabled(yetkiliMi || aktifKullanici instanceof Hasta);
@@ -641,7 +645,7 @@ public class RandevuHastaPaneli extends JPanel {
         txtSikayet.getDocument().addDocumentListener(aciliyetDinleyicisi);
         JPanel aciliyetBilgiPaneli = new JPanel(new BorderLayout(4, 4));
         aciliyetBilgiPaneli.setOpaque(false);
-        JLabel lblKural = new JLabel("<html><div style='width:620px'>Sistem yaş ve şikâyet belirtilerine göre öncelik önerir. Kritik belirtiler: göğüs sıkışması, nefes darlığı, bayılma, kanama, felç veya yüksek ateş. Bu öneri sağlık personeli değerlendirmesinin yerine geçmez.</div></html>");
+        JLabel lblKural = new JLabel("<html><div style='width:620px'>Sistem yaş ve şikâyet belirtilerine göre öncelik önerir. Kritik belirtiler: göğüs sıkışması, nefes darlığı, bayılma, felç veya yüksek ateş. Bu öneri klinik değerlendirmesinin yerine geçmez.</div></html>");
         lblKural.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblKural.setForeground(TemaYoneticisi.ikincilMetin());
         aciliyetBilgiPaneli.add(lblAciliyetTahmini, BorderLayout.NORTH);
@@ -771,6 +775,9 @@ public class RandevuHastaPaneli extends JPanel {
                 cmbAciliyetFiltre.getSeciliDeger(),
                 chkSadeceAlerji.isSelected()
         );
+        if (chkYaklasanlar.isSelected()) {
+            liste = RandevuServisi.yaklasanlariFiltrele(liste, LocalDateTime.now());
+        }
         for (Randevu r : liste) {
             boolean kendiRandevusu = aktifKullanici instanceof Hasta
                     && r.getTcKimlik().equals(((Hasta) aktifKullanici).getTcKimlik());
@@ -816,9 +823,7 @@ public class RandevuHastaPaneli extends JPanel {
     }
 
     private boolean rolHastaBilgisiGorebilir() {
-        String rol = aktifKullanici.getRol();
-        return rol.equalsIgnoreCase("Doktor") || rol.equalsIgnoreCase("Hemşire")
-                || rol.equalsIgnoreCase("Yönetici");
+        return aktifKullanici.getRol().equalsIgnoreCase("Yönetici");
     }
 
     private void muayenePenceresiAc(boolean saltOkunur) {
@@ -979,6 +984,7 @@ public class RandevuHastaPaneli extends JPanel {
         txtAra.temaUygula();
         lblPanelBaslik.setForeground(TemaYoneticisi.birincilMetin());
         chkSadeceAlerji.setForeground(TemaYoneticisi.birincilMetin());
+        chkYaklasanlar.setForeground(TemaYoneticisi.birincilMetin());
         cmbBransFiltre.repaint();
         cmbAciliyetFiltre.repaint();
         cmbSirala.repaint();

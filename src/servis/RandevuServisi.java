@@ -230,6 +230,24 @@ public class RandevuServisi {
         return liste;
     }
 
+    public static List<Randevu> yaklasanlariFiltrele(List<Randevu> kayitlar, LocalDateTime suAn) {
+        if (kayitlar == null || suAn == null) {
+            throw new IllegalArgumentException("Randevu listesi ve kontrol zamanı gereklidir.");
+        }
+        List<Randevu> sonuc = new ArrayList<>();
+        for (Randevu randevu : kayitlar) {
+            if ("İptal Edildi".equalsIgnoreCase(randevu.getDurum())
+                    || "Tamamlandı".equalsIgnoreCase(randevu.getDurum())) continue;
+            try {
+                LocalDateTime zaman = LocalDateTime.parse(randevu.getTarihSaat(), TARIH_SAAT_FORMATI);
+                if (zaman.isAfter(suAn)) sonuc.add(randevu);
+            } catch (DateTimeParseException ignored) {
+                // Geçersiz tarihli kayıtlar yaklaşan randevu olarak sunulmaz.
+            }
+        }
+        return sonuc;
+    }
+
     public boolean durumGuncelle(String randevuNo, String yeniDurum) {
         for (Randevu r : randevular) {
             if (r.getRandevuNo().equals(randevuNo)) {

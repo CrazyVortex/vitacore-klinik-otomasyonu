@@ -25,6 +25,7 @@ public class IslemGecmisiPaneli extends JPanel {
     private final DefaultTableModel model;
     private final JTable tablo;
     private final JScrollPane kaydirma;
+    private final JLabel baslik;
     private final JLabel durum;
 
     public IslemGecmisiPaneli() {
@@ -34,7 +35,7 @@ public class IslemGecmisiPaneli extends JPanel {
 
         JPanel ust = new JPanel(new BorderLayout(10, 0));
         ust.setOpaque(false);
-        JLabel baslik = new JLabel("İşlem Geçmişi");
+        baslik = new JLabel("İşlem Geçmişi");
         baslik.setFont(new Font("Segoe UI", Font.BOLD, 18));
         durum = new JLabel("Son 1.000 işlem, hasta tanı ve T.C. bilgileri kaydedilmeden listelenir.");
         durum.setFont(new Font("Segoe UI", Font.PLAIN, 12));
@@ -47,7 +48,7 @@ public class IslemGecmisiPaneli extends JPanel {
         ust.add(metinler, BorderLayout.CENTER);
         ust.add(yenile, BorderLayout.EAST);
 
-        model = new DefaultTableModel(new String[]{"Tarih / Saat", "Kullanıcı", "Rol", "İşlem", "Kayıt No"}, 0) {
+        model = new DefaultTableModel(new String[]{"Tarih / Saat", "İşlem", "Kayıt No"}, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
         tablo = new JTable(model);
@@ -82,12 +83,13 @@ public class IslemGecmisiPaneli extends JPanel {
         model.setRowCount(0);
         List<IslemKaydi> kayitlar = IslemGecmisiServisi.tumKayitlariGetir();
         for (IslemKaydi kayit : kayitlar) {
-            model.addRow(new Object[]{kayit.getZaman(), kayit.getKullanici(), kayit.getRol(), kayit.getIslem(), kayit.getKayitNo()});
+            model.addRow(new Object[]{kayit.getZaman(), kayit.getIslem(), kayit.getKayitNo()});
         }
         durum.setText(kayitlar.size() + " kayıt gösteriliyor. Tanı, not, T.C. ve iletişim bilgileri günlüğe eklenmez.");
     }
 
     public void temaUygula() {
+        baslik.setForeground(TemaYoneticisi.birincilMetin());
         durum.setForeground(TemaYoneticisi.ikincilMetin());
         tablo.setBackground(TemaYoneticisi.kartArkaPlan());
         tablo.setForeground(TemaYoneticisi.birincilMetin());

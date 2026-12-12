@@ -12,12 +12,14 @@ import servis.RaporServisi;
 import servis.VeriDeposu;
 
 import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -25,23 +27,38 @@ import java.awt.Font;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 public final class RaporPaneli extends JPanel {
+    private static final DateTimeFormatter TARIH_SAAT_FORMATI =
+            DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm").withResolverStyle(ResolverStyle.STRICT);
     private final RandevuServisi randevuServisi;
     private final MetinKutusuTasarimi baslangic;
     private final MetinKutusuTasarimi bitis;
+    private final JComboBox<String> cmbBrans = new JComboBox<>(new String[]{"Tüm Branşlar"});
+    private final JComboBox<String> cmbDurum = new JComboBox<>(
+            new String[]{"Tüm Durumlar", "Beklemede", "Onaylandı", "Tamamlandı", "İptal Edildi"});
     private final JLabel lblOzet = new JLabel();
+    private final JLabel lblDoktorYogunlugu = new JLabel();
     private final JLabel lblTarihEtiket = new JLabel("Tarih aralığı:");
+    private final JLabel lblBransEtiket = new JLabel("Branş:");
+    private final JLabel lblDurumEtiket = new JLabel("Durum:");
     private final DefaultTableModel model = new DefaultTableModel(
             new Object[]{"Randevu No", "Tarih / Saat", "Branş", "Doktor", "Öncelik", "Durum"}, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
+    private List<Randevu> tarihAraligindaki = List.of();
     private List<Randevu> gorunen = List.of();
     private final TabloTasarimi tablo = new TabloTasarimi();
     private final KartPanelTasarimi ozetKart = new KartPanelTasarimi(new BorderLayout());
+    private boolean filtreSecenekleriGuncelleniyor;
 
     public RaporPaneli(RandevuServisi randevuServisi) {
         this.randevuServisi = randevuServisi;
@@ -56,7 +73,9 @@ public final class RaporPaneli extends JPanel {
         tarihSatiri.setOpaque(false);
         JPanel disaAktarSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         disaAktarSatiri.setOpaque(false);
-        JPanel filtre = new JPanel(new java.awt.GridLayout(2, 1, 0, 4));
+        JPanel detayFiltreSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        detayFiltreSatiri.setOpaque(false);
+        JPanel filtre = new JPanel(new java.awt.GridLayout(3, 1, 0, 4));
         filtre.setOpaque(false);
         baslangic = new MetinKutusuTasarimi("Başlangıç (gg.aa.yyyy)");
         bitis = new MetinKutusuTasarimi("Bitiş (gg.aa.yyyy)");
@@ -71,22 +90,34 @@ public final class RaporPaneli extends JPanel {
         btnUygula.addActionListener(e -> yukle());
         btnCsv.addActionListener(e -> csvKaydet());
         btnYedek.addActionListener(e -> yedekAl());
+        cmbBrans.setPreferredSize(new java.awt.Dimension(220, 30));
+        cmbDurum.setPreferredSize(new java.awt.Dimension(170, 30));
+        cmbBrans.addActionListener(e -> filtreleriUygula());
+        cmbDurum.addActionListener(e -> filtreleriUygula());
         tarihSatiri.add(lblTarihEtiket); tarihSatiri.add(baslangic); tarihSatiri.add(bitis); tarihSatiri.add(btnUygula);
+        detayFiltreSatiri.add(lblBransEtiket); detayFiltreSatiri.add(cmbBrans);
+        detayFiltreSatiri.add(lblDurumEtiket); detayFiltreSatiri.add(cmbDurum);
         disaAktarSatiri.add(btnCsv); disaAktarSatiri.add(btnYedek);
-        filtre.add(tarihSatiri); filtre.add(disaAktarSatiri);
+        filtre.add(tarihSatiri); filtre.add(detayFiltreSatiri); filtre.add(disaAktarSatiri);
         JPanel ustIcerik = new JPanel(new BorderLayout(6, 8));
         ustIcerik.setOpaque(false);
         ustIcerik.add(baslik, BorderLayout.NORTH); ustIcerik.add(filtre, BorderLayout.CENTER);
         ozetKart.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
         lblOzet.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblOzet.setForeground(TemaYoneticisi.birincilMetin());
+        lblDoktorYogunlugu.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblDoktorYogunlugu.setForeground(TemaYoneticisi.ikincilMetin());
         ozetKart.add(lblOzet, BorderLayout.CENTER);
+        ozetKart.add(lblDoktorYogunlugu, BorderLayout.SOUTH);
         JPanel baslikBolumu = new JPanel(new BorderLayout(8, 8));
         baslikBolumu.setOpaque(false);
         baslikBolumu.add(ustIcerik, BorderLayout.NORTH); baslikBolumu.add(ozetKart, BorderLayout.CENTER);
         tablo.setModel(model);
         tablo.setRowHeight(32);
         tablo.setFillsViewportHeight(true);
+        TableRowSorter<DefaultTableModel> siralayici = new TableRowSorter<>(model);
+        siralayici.setComparator(1, this::tarihSaatKarsilastir);
+        tablo.setRowSorter(siralayici);
         JScrollPane scroll = new JScrollPane(tablo);
         add(baslikBolumu, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
@@ -98,7 +129,14 @@ public final class RaporPaneli extends JPanel {
         Color metin = TemaYoneticisi.birincilMetin();
         baslangic.temaUygula(); bitis.temaUygula();
         lblOzet.setForeground(metin);
+        lblDoktorYogunlugu.setForeground(TemaYoneticisi.ikincilMetin());
         lblTarihEtiket.setForeground(metin);
+        lblBransEtiket.setForeground(metin);
+        lblDurumEtiket.setForeground(metin);
+        cmbBrans.setBackground(TemaYoneticisi.inputArkaPlan());
+        cmbBrans.setForeground(metin);
+        cmbDurum.setBackground(TemaYoneticisi.inputArkaPlan());
+        cmbDurum.setForeground(metin);
         tablo.temaUygula();
         repaint();
     }
@@ -108,23 +146,104 @@ public final class RaporPaneli extends JPanel {
             DateTimeFormatter tarihFormati = DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
             LocalDate bas = LocalDate.parse(baslangic.getText().trim(), tarihFormati);
             LocalDate son = LocalDate.parse(bitis.getText().trim(), tarihFormati);
-            gorunen = RaporServisi.tarihAraliginda(randevuServisi.getTumRandevular(), bas, son);
+            tarihAraligindaki = RaporServisi.tarihAraliginda(randevuServisi.getTumRandevular(), bas, son);
+            bransSecenekleriniGuncelle();
+            filtreleriUygula();
+        } catch (DateTimeParseException ex) {
+            AcilirBildirim.goster(this, "Rapor Tarihi Geçersiz",
+                    "Tarihleri gg.aa.yyyy biçiminde, geçerli ve başlangıç tarihi bitişten önce olacak şekilde girin.",
+                    AcilirBildirim.Tur.UYARI);
+        } catch (IllegalArgumentException ex) {
+            AcilirBildirim.goster(this, "Rapor Tarihi Geçersiz", ex.getMessage(), AcilirBildirim.Tur.UYARI);
+        }
+    }
+
+    private void bransSecenekleriniGuncelle() {
+        String seciliBrans = (String) cmbBrans.getSelectedItem();
+        java.util.TreeSet<String> branslar = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Randevu randevu : tarihAraligindaki) {
+            if (randevu.getBrans() != null && !randevu.getBrans().isBlank()) branslar.add(randevu.getBrans());
+        }
+        filtreSecenekleriGuncelleniyor = true;
+        try {
+            cmbBrans.removeAllItems();
+            cmbBrans.addItem("Tüm Branşlar");
+            for (String brans : branslar) cmbBrans.addItem(brans);
+            if (seciliBrans != null && branslar.contains(seciliBrans)) cmbBrans.setSelectedItem(seciliBrans);
+            else cmbBrans.setSelectedItem("Tüm Branşlar");
+        } finally {
+            filtreSecenekleriGuncelleniyor = false;
+        }
+    }
+
+    private void filtreleriUygula() {
+        if (filtreSecenekleriGuncelleniyor || tarihAraligindaki.isEmpty() && cmbBrans.getItemCount() == 0) return;
+        gorunen = RaporServisi.filtrele(tarihAraligindaki,
+                (String) cmbBrans.getSelectedItem(), (String) cmbDurum.getSelectedItem());
+        ozetVeTabloyuGuncelle();
+    }
+
+    private void ozetVeTabloyuGuncelle() {
             RaporServisi.Ozet o = RaporServisi.ozet(gorunen);
+            Color birincil = TemaYoneticisi.birincilMetin();
+            String renk = "#" + String.format("%06X", birincil.getRGB() & 0xFFFFFF);
+            lblOzet.setText("<html><body style='color:" + renk + ";font-family:Segoe UI'>"
+                    + "Toplam: <b>" + o.toplam + "</b>"
+                    + "&nbsp;&nbsp; Kritik: <b>" + o.kritik + "</b>"
+                    + "&nbsp;&nbsp; Yüksek: <b>" + o.yuksek + "</b>"
+                    + "&nbsp;&nbsp; Orta: <b>" + o.orta + "</b>"
+                    + "&nbsp;&nbsp; Normal: <b>" + o.normal + "</b>"
+                    + "&nbsp;&nbsp; Tamamlandı: <b>" + o.tamamlandi + "</b>"
+                    + "&nbsp;&nbsp; Beklemede: <b>" + o.beklemede + "</b>"
+                    + "&nbsp;&nbsp; İptal: <b>" + o.iptal + "</b>"
+                    + "</body></html>");
+
+            ArrayList<Map.Entry<String, Integer>> yogunluklar = new ArrayList<>(o.doktorYogunlugu.entrySet());
+            yogunluklar.sort(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue).reversed()
+                    .thenComparing(entry -> entry.getKey()));
             StringBuilder yogunluk = new StringBuilder();
-            o.doktorYogunlugu.forEach((doktor, sayi) -> {
-                if (yogunluk.length() > 0) yogunluk.append(" • ");
-                yogunluk.append(doktor).append(": ").append(sayi);
-            });
-            lblOzet.setText("<html>Toplam: " + o.toplam + "     Kritik: " + o.kritik + "     Yüksek: " + o.yuksek
-                    + "     Orta: " + o.orta + "     Normal: " + o.normal + "     Tamamlandı: " + o.tamamlandi
-                    + "     Beklemede: " + o.beklemede + "     İptal: " + o.iptal
-                    + "<br>Doktor yoğunluğu: " + yogunluk + "</html>");
+            yogunluk.append("<html><body style='color:").append(renk)
+                    .append(";font-family:Segoe UI'><b>Doktor yoğunluğu</b><br>");
+            if (yogunluklar.isEmpty()) {
+                yogunluk.append("Seçili filtrelerde randevu bulunmuyor.");
+            } else {
+                yogunluk.append("<table cellpadding='3' cellspacing='4'>");
+                int sutun = 0;
+                for (Map.Entry<String, Integer> entry : yogunluklar) {
+                    if (sutun == 0) yogunluk.append("<tr>");
+                    yogunluk.append("<td style='border:1px solid ")
+                            .append(TemaYoneticisi.isKaranlikMod() ? "#385682" : "#9CB6D6")
+                            .append(";padding:5px 10px'>")
+                            .append(htmlMetni(entry.getKey())).append(": <b>").append(entry.getValue()).append("</b></td>");
+                    sutun++;
+                    if (sutun == 3) {
+                        yogunluk.append("</tr>");
+                        sutun = 0;
+                    }
+                }
+                if (sutun > 0) yogunluk.append("</tr>");
+                yogunluk.append("</table>");
+            }
+            yogunluk.append("</body></html>");
+            lblDoktorYogunlugu.setText(yogunluk.toString());
             model.setRowCount(0);
             for (Randevu r : gorunen) model.addRow(new Object[]{r.getRandevuNo(), r.getTarihSaat(),
                     r.getBrans(), r.getDoktorAdi(), r.getAciliyetSeviyesi(), r.getDurum()});
-        } catch (RuntimeException ex) {
-            AcilirBildirim.goster(this, "Rapor Tarihi Geçersiz", "Tarihleri gg.aa.yyyy biçiminde ve doğru sırada girin.", AcilirBildirim.Tur.UYARI);
+    }
+
+    private int tarihSaatKarsilastir(Object sol, Object sag) {
+        try {
+            return LocalDateTime.parse(String.valueOf(sol), TARIH_SAAT_FORMATI)
+                    .compareTo(LocalDateTime.parse(String.valueOf(sag), TARIH_SAAT_FORMATI));
+        } catch (DateTimeParseException ex) {
+            return String.valueOf(sol).compareToIgnoreCase(String.valueOf(sag));
         }
+    }
+
+    private String htmlMetni(String metin) {
+        return metin == null ? "" : metin.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
     }
 
     private void csvKaydet() {

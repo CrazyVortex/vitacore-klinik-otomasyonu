@@ -47,6 +47,18 @@ public final class RaporServisi {
         return new Ozet(kayitlar.size(), kritik, yuksek, orta, normal, tamamlandi, beklemede, iptal, doktorYogunlugu);
     }
 
+    public static List<Randevu> filtrele(List<Randevu> kayitlar, String brans, String durum) {
+        List<Randevu> sonuc = new ArrayList<>();
+        for (Randevu randevu : kayitlar) {
+            boolean bransUyuyor = brans == null || brans.equals("Tüm Branşlar")
+                    || brans.equalsIgnoreCase(randevu.getBrans());
+            boolean durumUyuyor = durum == null || durum.equals("Tüm Durumlar")
+                    || durum.equalsIgnoreCase(randevu.getDurum());
+            if (bransUyuyor && durumUyuyor) sonuc.add(randevu);
+        }
+        return sonuc;
+    }
+
     public static String csvSatirlari(List<Randevu> kayitlar) {
         StringBuilder csv = new StringBuilder("Randevu No,Tarih Saat,Branş,Doktor,Öncelik,Durum\r\n");
         for (Randevu r : kayitlar) {
