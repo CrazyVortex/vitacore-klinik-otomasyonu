@@ -24,22 +24,38 @@ public class KimlikDogrulamaServisi {
                 }
             }
 
-            if (kullanicilar.isEmpty()) {
+            Hasta hasta1 = hastaBul("hasta1");
+            if (hasta1 == null) {
+                kullanicilar.add(new Hasta("Selin Demir", "hasta1", "1234", "10000000146",
+                        24, "05321112233", "Penisilin",
+                        "Hemoglobin: 11.4 g/dL (AZ) | Vitamin D: 18.5 ng/mL (AZ) | Açlık Kan Şekeri: 92 mg/dL (NORMAL)"));
                 degisiklikOldu = true;
+            } else {
+                if (!"Selin Demir".equals(hasta1.getAdSoyad())) {
+                    hasta1.setAdSoyad("Selin Demir");
+                    degisiklikOldu = true;
+                }
+                if (!hasta1.sifreDogrula("1234")) {
+                    hasta1.setSifre("1234");
+                    degisiklikOldu = true;
+                }
             }
 
-            if (!kullaniciVarMi("hasta1")) {
-                kullanicilar.add(new Hasta("Hasta 1", "hasta1", "1234", "10000000146",
-                        29, "05321112233", "Penisilin",
-                        "Hemogram: Normal | Vitamin D: 28 ng/mL (Normal) | Açlık Kan Şekeri: 92 mg/dL"));
+            Hasta hasta2 = hastaBul("hasta2");
+            if (hasta2 == null) {
+                kullanicilar.add(new Hasta("Mert Arslan", "hasta2", "4321", "10000000152",
+                        46, "05334445566", "Yok",
+                        "Hemoglobin: 14.8 g/dL (NORMAL) | Vitamin D: 34.0 ng/mL (NORMAL) | Açlık Kan Şekeri: 89 mg/dL (NORMAL)"));
                 degisiklikOldu = true;
-            }
-
-            if (!kullaniciVarMi("hasta2")) {
-                kullanicilar.add(new Hasta("Hasta 2", "hasta2", "9876", "10000000152",
-                        34, "05334445566", "Yok",
-                        "Hemogram: Normal | Vitamin D: 24 ng/mL | Açlık Kan Şekeri: 88 mg/dL"));
-                degisiklikOldu = true;
+            } else {
+                if (!"Mert Arslan".equals(hasta2.getAdSoyad())) {
+                    hasta2.setAdSoyad("Mert Arslan");
+                    degisiklikOldu = true;
+                }
+                if (!hasta2.sifreDogrula("4321")) {
+                    hasta2.setSifre("4321");
+                    degisiklikOldu = true;
+                }
             }
 
             Yonetici mevcutYonetici = yoneticiBul("yonetici");
@@ -71,13 +87,13 @@ public class KimlikDogrulamaServisi {
         this.aktifKullanici = kullanicilar.get(0);
     }
 
-    private boolean kullaniciVarMi(String kullaniciAdi) {
+    private Hasta hastaBul(String kullaniciAdi) {
         for (Kullanici k : kullanicilar) {
-            if (k.getKullaniciAdi().equalsIgnoreCase(kullaniciAdi)) {
-                return true;
+            if (k instanceof Hasta && k.getKullaniciAdi().equalsIgnoreCase(kullaniciAdi)) {
+                return (Hasta) k;
             }
         }
-        return false;
+        return null;
     }
 
     private Yonetici yoneticiBul(String kullaniciAdi) {
@@ -91,23 +107,31 @@ public class KimlikDogrulamaServisi {
 
     public Kullanici girisYap(String rol, String kullaniciAdi, String girilenSifre) {
         String sifreTemiz = girilenSifre == null ? "" : girilenSifre.trim();
-        String adTemiz = kullaniciAdi == null ? "" : kullaniciAdi.trim();
         if (rol == null || (!rol.equalsIgnoreCase("Hasta") && !rol.equalsIgnoreCase("Yönetici"))) {
             throw new IllegalArgumentException("Bu rol için giriş yapılamaz.");
         }
-        if (adTemiz.isEmpty() || sifreTemiz.isEmpty()) {
-            throw new IllegalArgumentException("Kullanıcı adı ve şifre alanlarını doldurun.");
+        if (sifreTemiz.isEmpty()) {
+            throw new IllegalArgumentException("Lütfen güvenlik şifresini girin.");
         }
+
+        boolean hastaRolu = rol.equalsIgnoreCase("Hasta");
         for (Kullanici kullanici : kullanicilar) {
-            boolean rolUyuyor = kullanici.getRol().equalsIgnoreCase(rol);
-            boolean adUyuyor = kullanici.getKullaniciAdi().equalsIgnoreCase(adTemiz);
-            boolean sifreUyuyor = kullanici.sifreDogrula(sifreTemiz);
-            if (rolUyuyor && adUyuyor && sifreUyuyor) {
+            boolean kullaniciHastaMi = kullanici instanceof Hasta;
+            if (kullaniciHastaMi == hastaRolu && kullanici.sifreDogrula(sifreTemiz)) {
                 aktifKullanici = kullanici;
                 return kullanici;
             }
         }
-        throw new IllegalArgumentException("Kullanıcı adı, rol veya şifre hatalı.");
+
+        if (hastaRolu) {
+            throw new IllegalArgumentException(
+                    "Seçili rol Hasta; yönetici şifresi veya geçersiz şifre ile hasta paneline giriş yapılamaz."
+            );
+        } else {
+            throw new IllegalArgumentException(
+                    "Seçili rol Yönetici; hasta şifresi veya geçersiz şifre ile yönetici girişi yapılamaz."
+            );
+        }
     }
 
     public Hasta hastaKaydet(String adSoyad, String kullaniciAdi, String sifre, String tcKimlik,
@@ -158,9 +182,11 @@ public class KimlikDogrulamaServisi {
         if (yeniSifre == null || yeniSifre.trim().length() < 4) {
             throw new IllegalArgumentException("Yeni şifre en az 4 karakter olmalıdır.");
         }
+        String temizAd = kullaniciAdi == null ? "" : kullaniciAdi.trim();
         for (Kullanici kullanici : kullanicilar) {
-            if (kullanici.getRol().equalsIgnoreCase(rol)
-                    && kullanici.getKullaniciAdi().equalsIgnoreCase(kullaniciAdi == null ? "" : kullaniciAdi.trim())) {
+            boolean adEslesti = kullanici.getKullaniciAdi().equalsIgnoreCase(temizAd)
+                    || kullanici.getAdSoyad().equalsIgnoreCase(temizAd);
+            if (kullanici.getRol().equalsIgnoreCase(rol) && adEslesti) {
                 boolean dogrulandi;
                 if (kullanici instanceof Hasta) {
                     String girilenTc = dogrulamaBilgisi == null ? "" : dogrulamaBilgisi.replaceAll("\\D", "");
@@ -190,7 +216,7 @@ public class KimlikDogrulamaServisi {
             case "Yönetici":
                 return "Yönetici hesabı için varsayılan giriş şifresi: <b>123456</b>.";
             default:
-                return "Hasta paneli için test şifresi: <b>1234</b>.";
+                return "Hasta 1 şifresi: <b>1234</b> • Hasta 2 şifresi: <b>4321</b>.";
         }
     }
 

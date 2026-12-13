@@ -69,7 +69,12 @@ public class DoktorlarPaneli extends JPanel {
         });
 
         cmbBrans = new JComboBox<>(new String[]{
-                "Tümü", "Kardiyoloji", "Ortopedi ve Travmatoloji", "Çocuk Sağlığı ve Hastalıkları"
+                "Tümü",
+                "Kardiyoloji",
+                "Ortopedi ve Travmatoloji",
+                "Çocuk Sağlığı ve Hastalıkları",
+                "Nöroloji",
+                "Dahiliye"
         });
         cmbBrans.addActionListener(e -> kartlariYenile());
 

@@ -2,22 +2,28 @@ package servis;
 
 import model.Randevu;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.time.LocalDateTime;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
-import java.time.Duration;
 
 public class RandevuServisi {
     private static final DateTimeFormatter TARIH_SAAT_FORMATI = new DateTimeFormatterBuilder()
             .appendPattern("dd.MM.uuuu HH:mm")
             .toFormatter(Locale.ROOT)
             .withResolverStyle(ResolverStyle.STRICT);
+    private static final DateTimeFormatter TARIH_FORMATI = new DateTimeFormatterBuilder()
+            .appendPattern("dd.MM.uuuu")
+            .toFormatter(Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT);
+
     private static final List<Randevu> randevular = VeriDeposu.veriGetir().getRandevular();
     private static int sayac = 101;
 
@@ -25,39 +31,34 @@ public class RandevuServisi {
         synchronized (randevular) {
             if (randevular.isEmpty()) ornekRandevulariYukle();
             for (Randevu r : randevular) {
-                try { sayac = Math.max(sayac, Integer.parseInt(r.getRandevuNo().replace("VC-", "")) + 1); }
-                catch (NumberFormatException ignored) { }
+                try {
+                    sayac = Math.max(sayac, Integer.parseInt(r.getRandevuNo().replace("VC-", "")) + 1);
+                } catch (NumberFormatException ignored) {
+                }
             }
         }
     }
 
     private void ornekRandevulariYukle() {
         String yarin = LocalDate.now().plusDays(1).format(DateTimeFormatter.ofPattern("dd.MM.uuuu", Locale.ROOT));
-        randevuEkle("10000000214", "Ayşe Karahan", 72, "0533 200 11 44", "Penisilin",
-                "Kardiyoloji", "Uzm. Dr. Kerem Kaya", yarin + " 09:30", "Göğüs sıkışması ve tansiyon", "Onaylandı");
-        randevuEkle("10000000382", "Miraç Özkan", 5, "0542 310 55 88", "Fıstık / Polen",
-                "Çocuk Sağlığı ve Hastalıkları", "Uzm. Dr. Emre Yıldız", yarin + " 10:15", "Yüksek ateş ve öksürük", "Beklemede");
-        randevuEkle("10000000450", "Hakan Tekin", 36, "0505 890 22 10", "Yok",
-                "İç Hastalıkları (Dahiliye)", "Uzm. Dr. Bora Çelik", yarin + " 11:00", "Genel kontrol ve kan tahlili", "Onaylandı");
-        randevuEkle("10000000528", "Zehra Aydın", 67, "0536 741 85 96", "Aspirin",
-                "Ortopedi ve Travmatoloji", "Op. Dr. Deniz Aksoy", yarin + " 13:30", "Diz ağrısı ve eklem tutukluğu", "Beklemede");
-        randevuEkle("10000000146", "Elif Demir", 29, "0532 111 22 33", "Penisilin",
-                "Kardiyoloji", "Uzm. Dr. Kerem Kaya", yarin + " 14:00", "Rutin kontrol", "Onaylandı");
+        randevuEkle("10000000214", "Ayşe Karahan", 72, "05332001144", "Penisilin",
+                "Kardiyoloji", "Uzm. Dr. Kerem Kaya", yarin + " 09:30", "Göğüs sıkışması ve tansiyon");
+        randevuEkle("10000000382", "Miraç Özkan", 5, "05423105588", "Fıstık / Polen",
+                "Çocuk Sağlığı ve Hastalıkları", "Uzm. Dr. Emre Yıldız", yarin + " 10:15", "Yüksek ateş ve öksürük");
+        randevuEkle("10000000450", "Hakan Tekin", 36, "05058902210", "Yok",
+                "Dahiliye", "Uzm. Dr. Burak Demir", yarin + " 11:00", "Genel kontrol ve kan tahlili");
+        randevuEkle("10000000528", "Zehra Aydın", 67, "05367418596", "Aspirin",
+                "Ortopedi ve Travmatoloji", "Uzm. Dr. Deniz Aksoy", yarin + " 13:30", "Diz ağrısı ve eklem tutukluğu");
+        randevuEkle("10000000146", "Elif Demir", 29, "05321112233", "Penisilin",
+                "Nöroloji", "Uzm. Dr. Selin Arslan", yarin + " 14:00", "Rutin kontrol");
     }
 
-    /**
-     * T.C. Kimlik Numarasını tamamen yıldızlar (***********).
-     */
     public static String tcMaskele(String tc) {
         if (tc == null || tc.isEmpty()) return "***********";
         int uzunluk = Math.max(11, tc.replaceAll("\\D", "").length());
         return "*".repeat(uzunluk);
     }
 
-    /**
-     * Ad ve Soyad metnindeki her kelimenin ilk harfini açık bırakır, kalan harfleri yıldızlar.
-     * Örn: "Zehra Aydın" -> "Z**** A****"
-     */
     public static String adSoyadMaskele(String adSoyad) {
         if (adSoyad == null || adSoyad.trim().isEmpty()) return "***";
         String[] kelimeler = adSoyad.trim().split("\\s+");
@@ -77,9 +78,6 @@ public class RandevuServisi {
         return sb.toString();
     }
 
-    /**
-     * Yaşa göre yaş grubu etiketi döndürür.
-     */
     public static String yasGrubuEtiketi(int yas) {
         if (yas <= 12) return "Çocuk (" + yas + "y)";
         if (yas <= 49) return "Yetişkin (" + yas + "y)";
@@ -87,20 +85,26 @@ public class RandevuServisi {
         return "İleri Yaş (" + yas + "y)";
     }
 
-    public String aciliyetHesapla(int yas, String sikayet) {
-        String s = sikayet == null ? "" : sikayet.toLowerCase();
-        boolean acilBelirti = s.contains("göğüs") || s.contains("nefes") || s.contains("bayıl")
-                || s.contains("kanama") || s.contains("acil") || s.contains("felç") || s.contains("yüksek ateş");
+    public boolean acilHastalikMi(String sikayet) {
+        if (sikayet == null || sikayet.isBlank()) return false;
+        String s = sikayet.toLowerCase(new Locale("tr", "TR"));
+        return s.contains("göğüs sıkışması") || s.contains("göğüs ağrısı") || s.contains("kalp sıkışması")
+                || s.contains("nefes darlığı") || s.contains("solunum güçlüğü")
+                || s.contains("bayılma") || s.contains("bilinç kaybı")
+                || s.contains("felç") || s.contains("konuşma bozukluğu") || s.contains("uyuşma")
+                || s.contains("yüksek ateş") || s.contains("kontrolsüz ateş")
+                || s.contains("travma") || s.contains("kırık") || s.contains("kanama")
+                || s.contains("şiddetli baş ağrısı") || s.contains("nöbet") || s.contains("acil");
+    }
 
-        if (acilBelirti || yas <= 3 || yas >= 75) {
-            return "KRİTİK";
-        } else if ((yas >= 4 && yas <= 12) || (yas >= 65 && yas <= 74)) {
-            return "YÜKSEK";
-        } else if ((yas >= 13 && yas <= 17) || (yas >= 50 && yas <= 64)) {
-            return "ORTA";
-        } else {
-            return "NORMAL";
-        }
+    public String aciliyetHesapla(int yas, String sikayet) {
+        return acilHastalikMi(sikayet) ? "ACİL" : "NORMAL";
+    }
+
+    public Randevu randevuEkle(String tcKimlik, String adSoyad, int yas, String telefon,
+                               String alerji, String brans, String doktorAdi,
+                               String tarihSaat, String sikayet) {
+        return randevuEkle(tcKimlik, adSoyad, yas, telefon, alerji, brans, doktorAdi, tarihSaat, sikayet, "Onaylandı");
     }
 
     public Randevu randevuEkle(String tcKimlik, String adSoyad, int yas, String telefon,
@@ -108,54 +112,122 @@ public class RandevuServisi {
                                String tarihSaat, String sikayet, String baslangicDurumu) {
         String tcTemiz = tcKimlik == null ? "" : tcKimlik.replaceAll("\\D", "");
         if (tcTemiz.length() != 11) {
-            throw new IllegalArgumentException("T.C. Kimlik Numarası tam 11 haneli olmalıdır.");
+            throw new IllegalArgumentException("T.C. Kimlik Numarası zorunludur ve tam 11 haneli olmalıdır.");
         }
         if (!tcKimlikGecerliMi(tcTemiz)) {
             throw new IllegalArgumentException("T.C. Kimlik Numarası kontrol basamakları geçersiz.");
         }
         if (adSoyad == null || adSoyad.trim().length() < 2) {
-            throw new IllegalArgumentException("Hasta Ad Soyad bilgisi en az 2 karakter olmalıdır.");
+            throw new IllegalArgumentException("Ad Soyad bilgisi zorunludur ve en az 2 karakter olmalıdır.");
+        }
+        if (brans == null || brans.isBlank()) {
+            throw new IllegalArgumentException("Bölüm seçimi zorunludur.");
         }
         if (yas < 0 || yas > 125) {
-            throw new IllegalArgumentException("Yaş değeri 0 ile 125 aralığında olmalıdır.");
-        }
-        LocalDateTime randevuZamani;
-        try {
-            randevuZamani = LocalDateTime.parse(tarihSaat == null ? "" : tarihSaat.trim(), TARIH_SAAT_FORMATI);
-        } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException("Randevu tarihi gg.aa.yyyy SS:dd biçiminde ve geçerli bir tarih olmalıdır (Örn: 07.12.2026 14:00).");
-        }
-        if (!randevuZamani.isAfter(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Randevu tarihi ve saati geçmişte olamaz.");
-        }
-        if (sikayet == null || sikayet.trim().isEmpty()) {
-            throw new IllegalArgumentException("Lütfen muayene şikayetini/notunu giriniz.");
+            throw new IllegalArgumentException("Doğum tarihine göre hesaplanan yaş 0 ile 125 aralığında olmalıdır.");
         }
         String telefonRakamlar = telefon == null ? "" : telefon.replaceAll("\\D", "");
-        if (!telefonRakamlar.isEmpty() && !telefonRakamlar.equals("Belirtilmedi") && telefonRakamlar.length() != 11) {
-            throw new IllegalArgumentException("Telefon numarası girildiyse 11 haneli olmalıdır.");
+        if (!telefonRakamlar.matches("05\\d{9}")) {
+            throw new IllegalArgumentException("Telefon numarası zorunludur ve 05XXXXXXXXX biçiminde 11 haneli olmalıdır.");
         }
-        if (brans == null || brans.isBlank() || doktorAdi == null || doktorAdi.isBlank()) {
-            throw new IllegalArgumentException("Branş ve doktor seçimi zorunludur.");
+
+        String tarihMetni = tarihSaat == null ? "" : tarihSaat.trim();
+        if (tarihMetni.isEmpty()) {
+            throw new IllegalArgumentException("Takvimden en az bir randevu günü seçmeniz zorunludur.");
         }
-        String beklenenBrans = doktorBransi(doktorAdi);
-        if (beklenenBrans == null || !beklenenBrans.equals(brans)) {
-            throw new IllegalArgumentException("Seçilen doktor bu branşta görev yapmıyor. Branşa uygun doktoru seçin.");
+
+        LocalDateTime randevuZamani;
+        boolean saatBelirtildi = tarihMetni.contains(" ");
+        try {
+            if (saatBelirtildi) {
+                randevuZamani = LocalDateTime.parse(tarihMetni, TARIH_SAAT_FORMATI);
+            } else {
+                LocalDate gun = LocalDate.parse(tarihMetni, TARIH_FORMATI);
+                randevuZamani = gun.atStartOfDay();
+            }
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("Randevu tarihi gg.aa.yyyy veya gg.aa.yyyy SS:dd biçiminde olmalıdır.");
         }
-        if (!randevuSaatiUygunMu(doktorAdi, randevuZamani)) {
-            throw new IllegalArgumentException("Bu doktorun seçilen saate 30 dakika içinde başka bir randevusu var.");
+
+        if (saatBelirtildi) {
+            if (!randevuZamani.isAfter(LocalDateTime.now())) {
+                throw new IllegalArgumentException("Randevu tarihi ve saati geçmişte olamaz.");
+            }
+        } else {
+            if (randevuZamani.toLocalDate().isBefore(LocalDate.now())) {
+                throw new IllegalArgumentException("Geçmiş bir gün için randevu oluşturulamaz.");
+            }
+        }
+
+        String doktorTemiz = (doktorAdi == null || doktorAdi.isBlank() || doktorAdi.equals("Seçilmedi (İsteğe Bağlı)"))
+                ? bolumVarsayilanDoktoru(brans)
+                : doktorAdi.trim();
+
+        if (doktorTemiz != null && !doktorTemiz.isBlank()) {
+            String beklenenBrans = doktorBransi(doktorTemiz);
+            if (beklenenBrans != null && !beklenenBrans.equals(brans)) {
+                throw new IllegalArgumentException("Seçilen doktor bu bölümde görev yapmıyor. Bölüme uygun doktoru seçin.");
+            }
+        }
+
+        if (zamanDilimiDoluMu(doktorTemiz, tarihMetni, saatBelirtildi)) {
+            throw new IllegalArgumentException("O zaman dilimine ait randevu bulunmaktadır, lütfen başka bir zaman dilimi seçin.");
         }
 
         String aciliyet = aciliyetHesapla(yas, sikayet);
+        String sikayetTemiz = (sikayet == null || sikayet.trim().isEmpty()) ? "Belirtilmedi" : sikayet.trim();
         String alerjiTemiz = (alerji == null || alerji.trim().isEmpty()) ? "Yok" : alerji.trim();
-        String telTemiz = (telefon == null || telefon.trim().isEmpty()) ? "Belirtilmedi" : telefon.trim();
+        String telTemiz = telefonRakamlar;
+        String gosterilecekTarih = saatBelirtildi
+                ? randevuZamani.format(TARIH_SAAT_FORMATI)
+                : randevuZamani.toLocalDate().format(TARIH_FORMATI) + " (Saat Seçilmedi)";
+        String durumTemiz = (baslangicDurumu == null || baslangicDurumu.isBlank() || "Beklemede".equalsIgnoreCase(baslangicDurumu))
+                ? "Onaylandı" : baslangicDurumu.trim();
         String no = "VC-" + (sayac++);
 
         Randevu yeni = new Randevu(no, tcTemiz, adSoyad.trim(), yas, telTemiz,
-                alerjiTemiz, brans, doktorAdi, tarihSaat.trim(), sikayet.trim(), aciliyet, baslangicDurumu);
+                alerjiTemiz, brans.trim(), doktorTemiz, gosterilecekTarih, sikayetTemiz, aciliyet, durumTemiz);
         randevular.add(0, yeni);
         VeriDeposu.kaydet();
         return yeni;
+    }
+
+    private boolean zamanDilimiDoluMu(String doktorAdi, String tarihMetni, boolean saatBelirtildi) {
+        String secilenGunStr = tarihMetni.split("\\s+")[0];
+        LocalTime secilenSaat = null;
+        if (saatBelirtildi) {
+            try {
+                secilenSaat = LocalDateTime.parse(tarihMetni, TARIH_SAAT_FORMATI).toLocalTime();
+            } catch (DateTimeParseException ignored) {
+            }
+        }
+
+        for (Randevu mevcut : randevular) {
+            if ("İptal Edildi".equalsIgnoreCase(mevcut.getDurum())) continue;
+            boolean ayniDoktor = doktorAdi == null || doktorAdi.isBlank()
+                    || mevcut.getDoktorAdi().equalsIgnoreCase(doktorAdi.trim());
+            if (!ayniDoktor) continue;
+
+            String mevcutTarihSaat = mevcut.getTarihSaat() == null ? "" : mevcut.getTarihSaat().trim();
+            String mevcutGunStr = mevcutTarihSaat.split("\\s+")[0];
+            if (!mevcutGunStr.equals(secilenGunStr)) continue;
+
+            if (!saatBelirtildi) {
+                return true;
+            }
+
+            try {
+                LocalDateTime mevcutZaman = LocalDateTime.parse(mevcutTarihSaat, TARIH_SAAT_FORMATI);
+                LocalDateTime adayZaman = LocalDateTime.parse(tarihMetni, TARIH_SAAT_FORMATI);
+                if (mevcutZaman.toLocalTime().equals(secilenSaat)
+                        || Math.abs(Duration.between(mevcutZaman, adayZaman).toMinutes()) < 30) {
+                    return true;
+                }
+            } catch (DateTimeParseException ignored) {
+                if (mevcutTarihSaat.equalsIgnoreCase(tarihMetni)) return true;
+            }
+        }
+        return false;
     }
 
     public boolean randevuSaatiUygunMu(String doktorAdi, LocalDateTime zaman) {
@@ -165,7 +237,8 @@ public class RandevuServisi {
             try {
                 LocalDateTime mevcutZaman = LocalDateTime.parse(mevcut.getTarihSaat(), TARIH_SAAT_FORMATI);
                 if (Math.abs(Duration.between(mevcutZaman, zaman).toMinutes()) < 30) return false;
-            } catch (DateTimeParseException ignored) { }
+            } catch (DateTimeParseException ignored) {
+            }
         }
         return true;
     }
@@ -202,10 +275,22 @@ public class RandevuServisi {
         if (doktorAdi == null) return null;
         String ad = doktorAdi.toLowerCase(Locale.ROOT);
         if (ad.contains("kerem kaya")) return "Kardiyoloji";
-        if (ad.contains("emre yıldız") || ad.contains("emre yildiz")) return "Çocuk Sağlığı ve Hastalıkları";
-        if (ad.contains("bora çelik") || ad.contains("bora celik")) return "İç Hastalıkları (Dahiliye)";
         if (ad.contains("deniz aksoy")) return "Ortopedi ve Travmatoloji";
+        if (ad.contains("emre yıldız") || ad.contains("emre yildiz")) return "Çocuk Sağlığı ve Hastalıkları";
+        if (ad.contains("selin arslan")) return "Nöroloji";
+        if (ad.contains("burak demir")) return "Dahiliye";
         return null;
+    }
+
+    private String bolumVarsayilanDoktoru(String brans) {
+        if (brans == null) return "Uzm. Dr. Kerem Kaya";
+        return switch (brans) {
+            case "Ortopedi ve Travmatoloji" -> "Uzm. Dr. Deniz Aksoy";
+            case "Çocuk Sağlığı ve Hastalıkları" -> "Uzm. Dr. Emre Yıldız";
+            case "Nöroloji" -> "Uzm. Dr. Selin Arslan";
+            case "Dahiliye" -> "Uzm. Dr. Burak Demir";
+            default -> "Uzm. Dr. Kerem Kaya";
+        };
     }
 
     public List<Randevu> filtrele(String aramaMetni, String brans, String aciliyetFiltresi, boolean sadeceAlerjili) {
@@ -242,7 +327,6 @@ public class RandevuServisi {
                 LocalDateTime zaman = LocalDateTime.parse(randevu.getTarihSaat(), TARIH_SAAT_FORMATI);
                 if (zaman.isAfter(suAn)) sonuc.add(randevu);
             } catch (DateTimeParseException ignored) {
-                // Geçersiz tarihli kayıtlar yaklaşan randevu olarak sunulmaz.
             }
         }
         return sonuc;

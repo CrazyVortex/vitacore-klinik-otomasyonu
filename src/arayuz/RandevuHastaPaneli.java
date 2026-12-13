@@ -7,16 +7,17 @@ import Tasarimlar.TemaYoneticisi;
 import bilesenler.AcilirBildirim;
 import bilesenler.DurumRozeti;
 import bilesenler.MaskeliMetinKutusu;
-import model.Kullanici;
 import model.Hasta;
+import model.Kullanici;
 import model.Randevu;
-import servis.KlinikServisi;
 import servis.IslemGecmisiServisi;
+import servis.KlinikServisi;
 import servis.RandevuServisi;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -26,12 +27,11 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
-import javax.swing.ListSelectionModel;
-import javax.swing.JComboBox;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.JTextArea;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -51,23 +51,41 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.RenderingHints;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
 public class RandevuHastaPaneli extends JPanel {
+    private static final String[] BOLUMLER = {
+            "Kardiyoloji",
+            "Ortopedi ve Travmatoloji",
+            "Çocuk Sağlığı ve Hastalıkları",
+            "Nöroloji",
+            "Dahiliye"
+    };
+    private static final DateTimeFormatter DOGUM_TARIHI_FORMATI = new DateTimeFormatterBuilder()
+            .appendPattern("dd.MM.uuuu")
+            .toFormatter(Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT);
+
     private final Kullanici aktifKullanici;
     private final RandevuServisi randevuServisi;
     private final KlinikServisi klinikServisi;
@@ -95,7 +113,7 @@ public class RandevuHastaPaneli extends JPanel {
 
     private final String[] kolonlar = {
             "No", "T.C. Maskeli", "Hasta (Maskeli)", "Yaş Grubu", "Alerji",
-            "Branş", "Doktor", "Tarih", "Aciliyet", "Durum"
+            "Bölüm", "Doktor", "Tarih", "Aciliyet", "Durum"
     };
 
     public RandevuHastaPaneli(Kullanici aktifKullanici, RandevuServisi randevuServisi, KlinikServisi klinikServisi) {
@@ -146,16 +164,17 @@ public class RandevuHastaPaneli extends JPanel {
         });
 
         cmbBransFiltre = new KoyuSecimKutusu(new String[]{
-                "Tümü", "Kardiyoloji", "Çocuk Sağlığı ve Hastalıkları",
-                "İç Hastalıkları (Dahiliye)", "Ortopedi ve Travmatoloji"
+                "Tümü", "Kardiyoloji", "Ortopedi ve Travmatoloji",
+                "Çocuk Sağlığı ve Hastalıkları", "Nöroloji", "Dahiliye"
         });
-        cmbBransFiltre.setPreferredSize(new Dimension(150, 36));
+        cmbBransFiltre.setPreferredSize(new Dimension(160, 36));
         cmbBransFiltre.degisiklikEkle(this::tabloyuYenile);
 
-        cmbAciliyetFiltre = new KoyuSecimKutusu(new String[]{"Tümü", "NORMAL", "ORTA", "YÜKSEK", "KRİTİK"});
+        cmbAciliyetFiltre = new KoyuSecimKutusu(new String[]{"Tümü", "NORMAL", "ACİL"});
         cmbAciliyetFiltre.setPreferredSize(new Dimension(115, 36));
         cmbAciliyetFiltre.degisiklikEkle(this::tabloyuYenile);
-        cmbDurumFiltre = new KoyuSecimKutusu(new String[]{"Tüm Durumlar", "Beklemede", "Onaylandı", "Tamamlandı", "İptal Edildi"});
+
+        cmbDurumFiltre = new KoyuSecimKutusu(new String[]{"Tüm Durumlar", "Onaylandı", "Tamamlandı", "İptal Edildi"});
         cmbDurumFiltre.setPreferredSize(new Dimension(135, 36));
         cmbDurumFiltre.degisiklikEkle(this::tabloyuYenile);
 
@@ -164,7 +183,7 @@ public class RandevuHastaPaneli extends JPanel {
                 "Sırala: Hasta Adı (A-Z)",
                 "Sırala: Yaş Grubu",
                 "Sırala: Alerji Durumu",
-                "Sırala: Branş",
+                "Sırala: Bölüm",
                 "Sırala: Tarih"
         });
         cmbSirala.setPreferredSize(new Dimension(155, 36));
@@ -197,17 +216,17 @@ public class RandevuHastaPaneli extends JPanel {
         if (yoneticiMi) {
             model.setColumnIdentifiers(new String[]{
                     "No", "T.C. Kimlik", "Hasta Ad Soyad", "Yaş Grubu", "Alerji",
-                    "Branş", "Doktor", "Tarih", "Aciliyet", "Durum"
+                    "Bölüm", "Doktor", "Tarih", "Aciliyet", "Durum"
             });
         } else if (personelMi) {
             model.setColumnIdentifiers(new String[]{
                     "No", "T.C. Maskeli", "Hasta Ad Soyad", "Yaş Grubu", "Alerji",
-                    "Branş", "Doktor", "Tarih", "Aciliyet", "Durum"
+                    "Bölüm", "Doktor", "Tarih", "Aciliyet", "Durum"
             });
         } else {
             model.setColumnIdentifiers(new String[]{
                     "No", "T.C. Kimlik", "Ad Soyad", "Yaş Grubu", "Alerji",
-                    "Branş", "Doktor", "Tarih", "Aciliyet", "Durum"
+                    "Bölüm", "Doktor", "Tarih", "Aciliyet", "Durum"
             });
         }
 
@@ -222,13 +241,17 @@ public class RandevuHastaPaneli extends JPanel {
                 for (int row = 0; row < getRowCount(); row++) {
                     Rectangle sol = getCellRect(row, 0, true);
                     Rectangle sag = getCellRect(row, getColumnCount() - 1, true);
-                    Rectangle satir = new Rectangle(sol.x, sol.y, sag.x + sag.width - sol.x, sol.height);
+                    Rectangle satir = new Rectangle(sol.x, sol.y, sag.x + sag.width - sol.x, satirHeight(row));
                     if (!gorunenAlan.intersects(satir)) continue;
                     int modelRow = convertRowIndexToModel(row);
                     g2.setColor(aciliyetRengi(String.valueOf(model.getValueAt(modelRow, 8))));
                     g2.drawRoundRect(satir.x + 1, satir.y + 1, satir.width - 3, satir.height - 3, 8, 8);
                 }
                 g2.dispose();
+            }
+
+            private int satirHeight(int row) {
+                return getRowHeight(row);
             }
         };
         tablo.setRowHeight(46);
@@ -240,8 +263,13 @@ public class RandevuHastaPaneli extends JPanel {
 
         sorter = new TableRowSorter<>(model);
         DateTimeFormatter tarihSiralamasi = DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm");
-        sorter.setComparator(7, Comparator.comparing(
-                value -> LocalDateTime.parse(value.toString(), tarihSiralamasi)));
+        sorter.setComparator(7, Comparator.comparing(value -> {
+            String raw = value == null ? "" : value.toString().split("\\s+")[0];
+            String full = value != null && value.toString().matches(".*\\d{2}\\.\\d{2}\\.\\d{4}\\s+\\d{2}:\\d{2}.*")
+                    ? value.toString().substring(0, 16)
+                    : raw + " 00:00";
+            return LocalDateTime.parse(full, tarihSiralamasi);
+        }));
         tablo.setRowSorter(sorter);
 
         DefaultTableCellRenderer hucreBoyayici = new DefaultTableCellRenderer() {
@@ -317,6 +345,43 @@ public class RandevuHastaPaneli extends JPanel {
 
         tabloyuYenile();
         temaUygula();
+    }
+
+    // Yazmaya başlandığında placeholder kaybolan kutular (ekstra paint yapmaz, bulanıklık olmaz)
+    private static void yazmayaKaybolanDavranisEkle(final javax.swing.text.JTextComponent kutu, final String yerTutucu) {
+        kutu.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyTyped(KeyEvent e) {
+                char ch = e.getKeyChar();
+                if (ch != KeyEvent.CHAR_UNDEFINED && !Character.isISOControl(ch)) {
+                    kutu.putClientProperty("placeholder", "");
+                    kutu.repaint();
+                }
+            }
+        });
+        kutu.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                if (kutu.getText().isEmpty()) {
+                    kutu.putClientProperty("placeholder", yerTutucu);
+                    kutu.repaint();
+                }
+            }
+        });
+    }
+
+    private static class YazmayaKaybolanMetinKutusu extends MetinKutusuTasarimi {
+        YazmayaKaybolanMetinKutusu(String yerTutucu) {
+            super(yerTutucu);
+            yazmayaKaybolanDavranisEkle(this, yerTutucu);
+        }
+    }
+
+    private static class YazmayaKaybolanMaskeliKutusu extends MaskeliMetinKutusu {
+        YazmayaKaybolanMaskeliKutusu(MaskeTuru tur, String yerTutucu) {
+            super(tur, yerTutucu);
+            yazmayaKaybolanDavranisEkle(this, yerTutucu);
+        }
     }
 
     private static class KoyuSecimKutusu extends JComponent {
@@ -449,8 +514,8 @@ public class RandevuHastaPaneli extends JPanel {
     }
 
     private void takvimSeciciAc(Window sahip, MetinKutusuTasarimi hedefKutu, KoyuSecimKutusu cmbDoktor) {
-        JDialog takvimDialog = new JDialog(sahip, "Doktora Göre Uygun Randevu Saati", Dialog.ModalityType.APPLICATION_MODAL);
-        takvimDialog.setSize(380, 455);
+        JDialog takvimDialog = new JDialog(sahip, "Randevu Günü ve Saat Seçimi", Dialog.ModalityType.APPLICATION_MODAL);
+        takvimDialog.setSize(400, 470);
         takvimDialog.setLocationRelativeTo(hedefKutu);
 
         JPanel anaPanel = new JPanel(new BorderLayout(8, 8));
@@ -479,29 +544,45 @@ public class RandevuHastaPaneli extends JPanel {
 
         JPanel gunlerGrid = new JPanel(new GridLayout(7, 7, 4, 4));
         gunlerGrid.setOpaque(false);
+
         JPanel saatPanel = new JPanel(new BorderLayout(6, 6));
         saatPanel.setOpaque(false);
-        JLabel lblDurum = new JLabel("Uygun gün ve saatler gösterilir.", SwingConstants.CENTER);
+        JLabel lblDurum = new JLabel("Gün seçimi zorunludur; saat isteğe bağlıdır.", SwingConstants.CENTER);
         lblDurum.setForeground(TemaYoneticisi.ikincilMetin());
+
         JComboBox<String> cmbSaat = new JComboBox<>();
         cmbSaat.setBackground(TemaYoneticisi.inputArkaPlan());
         cmbSaat.setForeground(TemaYoneticisi.birincilMetin());
-        ButonTasarimi btnSaatiSec = new ButonTasarimi("Saati Seç", TemaYoneticisi.basari());
+
+        ButonTasarimi btnSadeceGunSec = new ButonTasarimi("Sadece Günü Seç (Saatsiz)", TemaYoneticisi.morVurgu());
+        btnSadeceGunSec.addActionListener(ev -> {
+            hedefKutu.setText(secilenTarih[0].format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
+            takvimDialog.dispose();
+        });
+
+        ButonTasarimi btnSaatiSec = new ButonTasarimi("Seçili Günü ve Saati Al", TemaYoneticisi.basari());
         btnSaatiSec.addActionListener(ev -> {
             Object saat = cmbSaat.getSelectedItem();
             if (saat == null) return;
             hedefKutu.setText(secilenTarih[0].format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " " + saat);
             takvimDialog.dispose();
         });
+
         JPanel saatSecim = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 2));
         saatSecim.setOpaque(false);
-        JLabel lblSaat = new JLabel("Saat:");
+        JLabel lblSaat = new JLabel("Saat (İsteğe Bağlı):");
         lblSaat.setForeground(TemaYoneticisi.birincilMetin());
         saatSecim.add(lblSaat);
         saatSecim.add(cmbSaat);
+
+        JPanel butonSatiri = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 2));
+        butonSatiri.setOpaque(false);
+        butonSatiri.add(btnSadeceGunSec);
+        butonSatiri.add(btnSaatiSec);
+
         saatPanel.add(lblDurum, BorderLayout.NORTH);
         saatPanel.add(saatSecim, BorderLayout.CENTER);
-        saatPanel.add(btnSaatiSec, BorderLayout.SOUTH);
+        saatPanel.add(butonSatiri, BorderLayout.SOUTH);
 
         Runnable saatleriYenile = () -> {
             cmbSaat.removeAllItems();
@@ -509,10 +590,11 @@ public class RandevuHastaPaneli extends JPanel {
                 cmbSaat.addItem(saat);
             }
             boolean uygun = cmbSaat.getItemCount() > 0;
-            lblDurum.setText(uygun ? "Seçilen günün boş saatleri:" : "Bu doktor için o gün uygun saat kalmadı.");
-            lblDurum.setForeground(uygun ? TemaYoneticisi.basari() : TemaYoneticisi.kritik());
+            lblDurum.setText(uygun ? "Uygun saatler listelendi (saat seçmeyebilirsiniz):" : "Bu gün için uygun saat kalmadı.");
+            lblDurum.setForeground(uygun ? TemaYoneticisi.birincilMetin() : TemaYoneticisi.ikincilMetin());
             btnSaatiSec.setEnabled(uygun);
         };
+
         final Runnable[] ayiCiz = new Runnable[1];
         ayiCiz[0] = () -> {
             gunlerGrid.removeAll();
@@ -529,7 +611,6 @@ public class RandevuHastaPaneli extends JPanel {
             LocalDate bugun = LocalDate.now();
             for (int gun = 1; gun <= aktifAy[0].lengthOfMonth(); gun++) {
                 LocalDate tarih = aktifAy[0].atDay(gun);
-                boolean gunUygun = !randevuServisi.uygunSaatleriGetir(cmbDoktor.getSeciliDeger(), tarih).isEmpty();
                 boolean secili = tarih.equals(secilenTarih[0]);
                 JButton btnGun = new JButton(String.valueOf(gun));
                 btnGun.setFont(new Font("Segoe UI", Font.PLAIN, 12));
@@ -538,8 +619,7 @@ public class RandevuHastaPaneli extends JPanel {
                 btnGun.setBackground(secili ? TemaYoneticisi.anaVurgu() : TemaYoneticisi.inputArkaPlan());
                 btnGun.setForeground(secili ? Color.WHITE : TemaYoneticisi.birincilMetin());
                 btnGun.setBorder(BorderFactory.createLineBorder(TemaYoneticisi.kartKenarlik()));
-                btnGun.setToolTipText(gunUygun ? "Uygun saat var" : "Uygun saat yok");
-                btnGun.setEnabled(!tarih.isBefore(bugun) && gunUygun);
+                btnGun.setEnabled(!tarih.isBefore(bugun));
                 btnGun.addActionListener(ev -> {
                     secilenTarih[0] = tarih;
                     saatleriYenile.run();
@@ -550,10 +630,12 @@ public class RandevuHastaPaneli extends JPanel {
             gunlerGrid.revalidate();
             gunlerGrid.repaint();
         };
+
         btnOnceki.addActionListener(ev -> { aktifAy[0] = aktifAy[0].minusMonths(1); ayiCiz[0].run(); });
         btnSonraki.addActionListener(ev -> { aktifAy[0] = aktifAy[0].plusMonths(1); ayiCiz[0].run(); });
         ayiCiz[0].run();
         saatleriYenile.run();
+
         anaPanel.add(ustBar, BorderLayout.NORTH);
         anaPanel.add(gunlerGrid, BorderLayout.CENTER);
         anaPanel.add(saatPanel, BorderLayout.SOUTH);
@@ -571,12 +653,13 @@ public class RandevuHastaPaneli extends JPanel {
                 ? new JDialog((JFrame) pencere, "Hasta Kayıt & Randevu Formu", true)
                 : new JDialog();
 
-        dialog.setSize(680, 480);
+        dialog.setSize(880, 560);
+        dialog.setMinimumSize(new Dimension(840, 520));
         dialog.setLocationRelativeTo(this);
         dialog.getContentPane().setBackground(TemaYoneticisi.arkaPlanUst());
 
         KartPanelTasarimi kart = new KartPanelTasarimi(new BorderLayout(12, 12));
-        kart.setBorder(new EmptyBorder(18, 20, 18, 20));
+        kart.setBorder(new EmptyBorder(18, 22, 18, 22));
 
         JLabel lblBaslik = new JLabel(eskiRandevu != null ? "Randevu Yeniden Planlama"
                 : aktifKullanici.getRol().equalsIgnoreCase("Hasta")
@@ -584,68 +667,78 @@ public class RandevuHastaPaneli extends JPanel {
         lblBaslik.setFont(new Font("Segoe UI", Font.BOLD, 17));
         lblBaslik.setForeground(TemaYoneticisi.birincilMetin());
 
-        JPanel formGrid = new JPanel(new GridLayout(5, 2, 10, 10));
+        JPanel formGrid = new JPanel(new GridLayout(5, 2, 12, 10));
         formGrid.setOpaque(false);
 
-        MaskeliMetinKutusu txtTc = new MaskeliMetinKutusu(
+        YazmayaKaybolanMaskeliKutusu txtTc = new YazmayaKaybolanMaskeliKutusu(
                 MaskeliMetinKutusu.MaskeTuru.TC_KIMLIK,
-                "T.C. Kimlik No (11 hane)"
+                "T.C. Kimlik No * (11 hane)"
         );
-        MetinKutusuTasarimi txtAdSoyad = new MetinKutusuTasarimi("Hasta Ad Soyad (Örn: Zehra Aydın)");
-        MaskeliMetinKutusu txtYas = new MaskeliMetinKutusu(
-                MaskeliMetinKutusu.MaskeTuru.SADECE_SAYI, "Yaş (Sayı, Örn: 28)");
-        MaskeliMetinKutusu txtTelefon = new MaskeliMetinKutusu(
+        YazmayaKaybolanMetinKutusu txtAdSoyad = new YazmayaKaybolanMetinKutusu("Ad Soyad *");
+        YazmayaKaybolanMetinKutusu txtDogumTarihi = new YazmayaKaybolanMetinKutusu("Doğum Tarihi * (gg.aa.yyyy)");
+        YazmayaKaybolanMaskeliKutusu txtTelefon = new YazmayaKaybolanMaskeliKutusu(
                 MaskeliMetinKutusu.MaskeTuru.TELEFON,
-                "Telefon (0555 555 55 55)"
+                "Telefon * (05XXXXXXXXX)"
         );
-        MetinKutusuTasarimi txtAlerji = new MetinKutusuTasarimi("Alerji (Yok / Penisilin / Fıstık / Aspirin)");
-        MetinKutusuTasarimi txtTarih = new MetinKutusuTasarimi("Randevu Tarihi Seç (Takvim için tıkla)");
+        YazmayaKaybolanMetinKutusu txtAlerji = new YazmayaKaybolanMetinKutusu("Alerji (İsteğe Bağlı)");
+        YazmayaKaybolanMetinKutusu txtTarih = new YazmayaKaybolanMetinKutusu("Randevu Günü Seç * (Saat İsteğe Bağlı)");
         txtTarih.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        MetinKutusuTasarimi txtSikayet = new MetinKutusuTasarimi("Hastalık / Şikayet / Klinik Not");
+        YazmayaKaybolanMetinKutusu txtSikayet = new YazmayaKaybolanMetinKutusu("Hastalık / Şikayet / Not");
 
-        KoyuSecimKutusu cmbBrans = new KoyuSecimKutusu(new String[]{
-                "Kardiyoloji", "Çocuk Sağlığı ve Hastalıkları",
-                "İç Hastalıkları (Dahiliye)", "Ortopedi ve Travmatoloji"
-        });
-        KoyuSecimKutusu cmbDoktor = new KoyuSecimKutusu(new String[]{
-                "Uzm. Dr. Kerem Kaya", "Uzm. Dr. Emre Yıldız",
-                "Uzm. Dr. Bora Çelik", "Op. Dr. Deniz Aksoy"
-        });
+        KoyuSecimKutusu cmbBrans = new KoyuSecimKutusu(BOLUMLER);
+        KoyuSecimKutusu cmbDoktor = new KoyuSecimKutusu(doktorSecenekleri(cmbBrans.getSeciliDeger()));
+
         txtTarih.addMouseListener(new MouseAdapter() {
-            @Override public void mousePressed(MouseEvent e) { takvimSeciciAc(dialog, txtTarih, cmbDoktor); }
+            @Override
+            public void mousePressed(MouseEvent e) {
+                takvimSeciciAc(dialog, txtTarih, cmbDoktor);
+            }
         });
         cmbBrans.degisiklikEkle(() -> cmbDoktor.setSecenekler(doktorSecenekleri(cmbBrans.getSeciliDeger())));
-        KoyuSecimKutusu cmbDurum = new KoyuSecimKutusu(new String[]{"Beklemede", "Onaylandı"});
 
         txtTc.temaUygula();
         txtTelefon.temaUygula();
 
         formGrid.add(txtTc);
         formGrid.add(txtAdSoyad);
-        formGrid.add(txtYas);
-        formGrid.add(txtTelefon);
-        formGrid.add(txtAlerji);
         formGrid.add(cmbBrans);
         formGrid.add(cmbDoktor);
         formGrid.add(txtTarih);
         formGrid.add(txtSikayet);
-        formGrid.add(cmbDurum);
+        formGrid.add(txtDogumTarihi);
+        formGrid.add(txtTelefon);
+        formGrid.add(txtAlerji);
 
-        JLabel lblAciliyetTahmini = new JLabel("Yaş ve şikâyet girildikçe aciliyet tahmini gösterilir.");
+        JLabel lblBosHucre = new JLabel("(* Zorunlu: T.C., Ad Soyad, Bölüm, Takvim Günü, Doğum Tarihi, Telefon)");
+        lblBosHucre.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblBosHucre.setForeground(TemaYoneticisi.ikincilMetin());
+        formGrid.add(lblBosHucre);
+
+        String yesilHex = renkHex(TemaYoneticisi.basari());
+        JLabel lblAciliyetTahmini = new JLabel(
+                "<html><span style='color:" + yesilHex
+                        + "'>Aciliyet tahmini: NORMAL (Acil hastalık girilirse otomatik ACİL olur)</span></html>"
+        );
         lblAciliyetTahmini.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblAciliyetTahmini.setForeground(TemaYoneticisi.ikincilMetin());
-        lblAciliyetTahmini.setToolTipText("Kritik: belirti veya yaş ≤3 / ≥75; Yüksek: 4–12 / 65–74; Orta: 13–17 / 50–64; aksi durumda Normal. Personel değerlendirmesi gerekir.");
+        lblAciliyetTahmini.setForeground(TemaYoneticisi.basari());
+
         DocumentListener aciliyetDinleyicisi = new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { aciliyetOnizle(lblAciliyetTahmini, txtYas, txtSikayet); }
-            @Override public void removeUpdate(DocumentEvent e) { aciliyetOnizle(lblAciliyetTahmini, txtYas, txtSikayet); }
-            @Override public void changedUpdate(DocumentEvent e) { aciliyetOnizle(lblAciliyetTahmini, txtYas, txtSikayet); }
+            @Override public void insertUpdate(DocumentEvent e) { aciliyetOnizle(lblAciliyetTahmini, txtDogumTarihi, txtSikayet); }
+            @Override public void removeUpdate(DocumentEvent e) { aciliyetOnizle(lblAciliyetTahmini, txtDogumTarihi, txtSikayet); }
+            @Override public void changedUpdate(DocumentEvent e) { aciliyetOnizle(lblAciliyetTahmini, txtDogumTarihi, txtSikayet); }
         };
-        txtYas.getDocument().addDocumentListener(aciliyetDinleyicisi);
+        txtDogumTarihi.getDocument().addDocumentListener(aciliyetDinleyicisi);
         txtSikayet.getDocument().addDocumentListener(aciliyetDinleyicisi);
-        JPanel aciliyetBilgiPaneli = new JPanel(new BorderLayout(4, 4));
+
+        JPanel aciliyetBilgiPaneli = new JPanel(new BorderLayout(4, 6));
         aciliyetBilgiPaneli.setOpaque(false);
-        JLabel lblKural = new JLabel("<html><div style='width:620px'>Sistem yaş ve şikâyet belirtilerine göre öncelik önerir. Kritik belirtiler: göğüs sıkışması, nefes darlığı, bayılma, felç veya yüksek ateş. Bu öneri klinik değerlendirmesinin yerine geçmez.</div></html>");
+        JLabel lblKural = new JLabel(
+                "<html><div style='width:810px;line-height:1.35;color:" + renkHex(TemaYoneticisi.ikincilMetin())
+                        + "'><b>Acil Hastalıklar:</b> Göğüs sıkışması/ağrısı, nefes darlığı, bayılma/bilinç kaybı, "
+                        + "felç belirtisi/uyuşma, yüksek ateş, şiddetli travma/kırık/kanama, ani şiddetli baş ağrısı/nöbet. "
+                        + "Bunlardan biri yazıldığında randevu otomatik <span style='color:#EF4444;font-weight:bold'>ACİL</span> olarak belirlenir.</div></html>"
+        );
         lblKural.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblKural.setForeground(TemaYoneticisi.ikincilMetin());
         aciliyetBilgiPaneli.add(lblAciliyetTahmini, BorderLayout.NORTH);
@@ -659,26 +752,8 @@ public class RandevuHastaPaneli extends JPanel {
             if (!(aktifKullanici instanceof Hasta)) {
                 txtTc.setText(eskiRandevu.getTcKimlik());
                 txtAdSoyad.setText(eskiRandevu.getHastaAdSoyad());
-                txtYas.setText(String.valueOf(eskiRandevu.getHastaYas()));
                 txtTelefon.setText(eskiRandevu.getTelefon());
             }
-        }
-
-        if (aktifKullanici instanceof Hasta) {
-            Hasta hasta = (Hasta) aktifKullanici;
-            txtTc.setText(hasta.getTcKimlik());
-            txtAdSoyad.setText(hasta.getAdSoyad());
-            txtYas.setText(String.valueOf(hasta.getYas()));
-            txtTelefon.setText(hasta.getTelefon());
-            txtAlerji.setText(hasta.getAlerjiBilgisi());
-            txtTc.setEnabled(false);
-            txtAdSoyad.setEnabled(false);
-            txtYas.setEnabled(false);
-            txtTelefon.setEnabled(false);
-            txtAlerji.setEnabled(false);
-            cmbDurum.setEnabled(false);
-            cmbBrans.setEnabled(true);
-            cmbDoktor.setEnabled(true);
         }
 
         JPanel alt = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
@@ -690,21 +765,40 @@ public class RandevuHastaPaneli extends JPanel {
         ButonTasarimi btnKaydet = new ButonTasarimi("Kaydet ve Tabloyu Güncelle", TemaYoneticisi.basari());
         btnKaydet.addActionListener(e -> {
             try {
-                int yasDegeri = Integer.parseInt(txtYas.getText().trim());
+                String dogumStr = txtDogumTarihi.getText().trim();
+                if (dogumStr.isEmpty()) {
+                    throw new IllegalArgumentException("Doğum tarihi zorunludur (gg.aa.yyyy).");
+                }
+                LocalDate dogumTarihi;
+                try {
+                    dogumTarihi = LocalDate.parse(dogumStr, DOGUM_TARIHI_FORMATI);
+                } catch (DateTimeParseException ex) {
+                    throw new IllegalArgumentException("Doğum tarihi gg.aa.yyyy biçiminde olmalıdır (Örn: 15.05.1998).");
+                }
+                if (dogumTarihi.isAfter(LocalDate.now())) {
+                    throw new IllegalArgumentException("Doğum tarihi bugünden sonra olamaz.");
+                }
+                int yasDegeri = Period.between(dogumTarihi, LocalDate.now()).getYears();
+
+                String telHam = txtTelefon.getText().trim();
+                if (telHam.isEmpty()) {
+                    throw new IllegalArgumentException("Telefon numarası zorunludur (05XXXXXXXXX).");
+                }
+
                 Randevu yeniRandevu = randevuServisi.randevuEkle(
                         txtTc.getText(),
                         txtAdSoyad.getText(),
                         yasDegeri,
-                        txtTelefon.getText(),
+                        telHam,
                         txtAlerji.getText(),
                         cmbBrans.getSeciliDeger(),
                         cmbDoktor.getSeciliDeger(),
                         txtTarih.getText(),
                         txtSikayet.getText(),
-                        cmbDurum.getSeciliDeger()
+                        "Onaylandı"
                 );
                 IslemGecmisiServisi.kaydet(aktifKullanici.getAdSoyad(), aktifKullanici.getRol(),
-                        "Randevu oluşturuldu", yeniRandevu.getRandevuNo());
+                        "Randevu oluşturuldu (" + yeniRandevu.getAciliyetSeviyesi() + ")", yeniRandevu.getRandevuNo());
                 if (eskiRandevu != null) {
                     randevuServisi.durumGuncelle(eskiRandevu.getRandevuNo(), "İptal Edildi");
                     IslemGecmisiServisi.kaydet(aktifKullanici.getAdSoyad(), aktifKullanici.getRol(),
@@ -714,14 +808,10 @@ public class RandevuHastaPaneli extends JPanel {
                 dialog.dispose();
                 AcilirBildirim.goster(
                         this,
-                        "Hasta Kaydedildi",
-                        "Yeni hasta kaydı ve randevusu oluşturularak tabloya eklendi.",
+                        "Randevu Kaydedildi",
+                        "Randevu oluşturuldu (" + yeniRandevu.getAciliyetSeviyesi() + ") ve tabloya eklendi.",
                         AcilirBildirim.Tur.BASARI
                 );
-            } catch (NumberFormatException ex) {
-                IslemGecmisiServisi.kaydet(aktifKullanici.getAdSoyad(), aktifKullanici.getRol(),
-                        "Randevu kaydı geçersiz yaş nedeniyle reddedildi", "-");
-                AcilirBildirim.goster(this, "Hatalı Yaş", "Lütfen yaş alanına geçerli bir sayı giriniz.", AcilirBildirim.Tur.UYARI);
             } catch (IllegalArgumentException ex) {
                 IslemGecmisiServisi.kaydet(aktifKullanici.getAdSoyad(), aktifKullanici.getRol(),
                         "Randevu kaydı doğrulamada reddedildi", "-");
@@ -745,12 +835,15 @@ public class RandevuHastaPaneli extends JPanel {
     }
 
     private String[] doktorSecenekleri(String brans) {
-        switch (brans) {
-            case "Çocuk Sağlığı ve Hastalıkları": return new String[]{"Uzm. Dr. Emre Yıldız"};
-            case "İç Hastalıkları (Dahiliye)": return new String[]{"Uzm. Dr. Bora Çelik"};
-            case "Ortopedi ve Travmatoloji": return new String[]{"Op. Dr. Deniz Aksoy"};
-            default: return new String[]{"Uzm. Dr. Kerem Kaya"};
-        }
+        if (brans == null) return new String[]{"Seçilmedi (İsteğe Bağlı)", "Uzm. Dr. Kerem Kaya"};
+        return switch (brans) {
+            case "Kardiyoloji" -> new String[]{"Seçilmedi (İsteğe Bağlı)", "Uzm. Dr. Kerem Kaya"};
+            case "Ortopedi ve Travmatoloji" -> new String[]{"Seçilmedi (İsteğe Bağlı)", "Uzm. Dr. Deniz Aksoy"};
+            case "Çocuk Sağlığı ve Hastalıkları" -> new String[]{"Seçilmedi (İsteğe Bağlı)", "Uzm. Dr. Emre Yıldız"};
+            case "Nöroloji" -> new String[]{"Seçilmedi (İsteğe Bağlı)", "Uzm. Dr. Selin Arslan"};
+            case "Dahiliye" -> new String[]{"Seçilmedi (İsteğe Bağlı)", "Uzm. Dr. Burak Demir"};
+            default -> new String[]{"Seçilmedi (İsteğe Bağlı)", "Uzm. Dr. Kerem Kaya"};
+        };
     }
 
     private void siralamaUygula() {
@@ -804,22 +897,32 @@ public class RandevuHastaPaneli extends JPanel {
         siralamaUygula();
     }
 
-    private void aciliyetOnizle(JLabel hedef, MetinKutusuTasarimi yasAlani, MetinKutusuTasarimi sikayetAlani) {
-        String yasMetni = yasAlani.getText().trim();
-        if (yasMetni.isEmpty()) {
-            hedef.setText("Aciliyet tahmini için yaş ve şikâyeti girin.");
-            hedef.setForeground(TemaYoneticisi.ikincilMetin());
-            return;
+    private void aciliyetOnizle(JLabel hedef, MetinKutusuTasarimi dogumAlani, MetinKutusuTasarimi sikayetAlani) {
+        String yesilHex = renkHex(TemaYoneticisi.basari());
+        int yas = 25;
+        String dogumStr = dogumAlani.getText().trim();
+        if (!dogumStr.isEmpty()) {
+            try {
+                LocalDate dt = LocalDate.parse(dogumStr, DOGUM_TARIHI_FORMATI);
+                if (!dt.isAfter(LocalDate.now())) {
+                    yas = Period.between(dt, LocalDate.now()).getYears();
+                }
+            } catch (DateTimeParseException ignored) {
+            }
         }
-        try {
-            int yas = Integer.parseInt(yasMetni);
-            String seviye = randevuServisi.aciliyetHesapla(yas, sikayetAlani.getText());
-            hedef.setText("Otomatik aciliyet tahmini: " + seviye);
-            hedef.setForeground(aciliyetRengi(seviye));
-        } catch (NumberFormatException ex) {
-            hedef.setText("Yaşı sayı olarak girin.");
-            hedef.setForeground(TemaYoneticisi.kritik());
+        String seviye = randevuServisi.aciliyetHesapla(yas, sikayetAlani.getText());
+        if ("ACİL".equals(seviye)) {
+            hedef.setText("<html><span style='color:" + yesilHex
+                    + "'>Aciliyet tahmini: ACİL (Acil hastalık tespit edildi)</span></html>");
+        } else {
+            hedef.setText("<html><span style='color:" + yesilHex
+                    + "'>Aciliyet tahmini: NORMAL (Acil hastalık girilirse otomatik ACİL olur)</span></html>");
         }
+    }
+
+    private String renkHex(Color c) {
+        if (c == null) return "#10B981";
+        return String.format("#%02X%02X%02X", c.getRed(), c.getGreen(), c.getBlue());
     }
 
     private boolean rolHastaBilgisiGorebilir() {
@@ -920,10 +1023,8 @@ public class RandevuHastaPaneli extends JPanel {
     }
 
     private Color aciliyetRengi(String aciliyet) {
-        if ("KRİTİK".equalsIgnoreCase(aciliyet)) return TemaYoneticisi.kritik();
-        if ("YÜKSEK".equalsIgnoreCase(aciliyet)) return TemaYoneticisi.uyari();
-        if ("ORTA".equalsIgnoreCase(aciliyet)) {
-            return TemaYoneticisi.isKaranlikMod() ? new Color(250, 204, 21) : new Color(161, 98, 7);
+        if ("ACİL".equalsIgnoreCase(aciliyet) || "KRİTİK".equalsIgnoreCase(aciliyet)) {
+            return TemaYoneticisi.kritik();
         }
         return TemaYoneticisi.basari();
     }

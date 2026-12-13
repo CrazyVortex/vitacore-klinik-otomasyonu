@@ -36,7 +36,7 @@ public class KlinikServisi {
         doktorlar.add(new Doktor(
                 "Deniz Aksoy", "deniz.aksoy", "1234",
                 "Uzm. Dr.", "Ortopedi ve Travmatoloji", "Poliklinik 302", true,
-                "doktor_deniz.png",
+                "doktor_deniz.jpg",
                 "Hacettepe Üniversitesi Tıp Fakültesi mezunu; ortopedi ve travmatoloji alanında eklem sağlığı, spor yaralanmaları ve rehabilitasyon üzerine çalışıyor.",
                 "Eklem Hareket Analizi Protokolü, Duruş & Omurga Sağlığı Atölyesi ve Ameliyat Sonrası Hızlı Mobilizasyon Programı.",
                 "Eklem ağrıları, menisküs ve bağ yaralanmaları, omurga/duruş bozuklukları ve ortopedik rehabilitasyon."
@@ -45,10 +45,28 @@ public class KlinikServisi {
         doktorlar.add(new Doktor(
                 "Emre Yıldız", "emre.yildiz", "1234",
                 "Uzm. Dr.", "Çocuk Sağlığı ve Hastalıkları", "Poliklinik 201", false,
-                "doktor_emre.png",
+                "doktor_emre.jpg",
                 "Pediatri alanında 8 yılı aşkın deneyimi; çocukluk çağı enfeksiyonları, alerjik hastalıklar ve büyüme-gelişme izlemi uzmanı.",
                 "Çocukluk Dönemi Aşı Takibi Rehberi, Pediatrik Beslenme İzlem Sistemi ve Alerji Farkındalık Çalışması.",
                 "Çocuk enfeksiyonları, atopik/alerjik reaksiyonlar, gelişim takibi ve koruyucu çocuk sağlığı."
+        ));
+        // 4. Kız (Yeni Bölüm: Nöroloji)
+        doktorlar.add(new Doktor(
+                "Selin Arslan", "selin.arslan", "1234",
+                "Uzm. Dr.", "Nöroloji", "Poliklinik 401", true,
+                "doktor_selin.jpg",
+                "Ankara Üniversitesi Tıp Fakültesi mezunu; nöroloji uzmanlığını tamamladı ve baş ağrıları, uyku ve sinir sistemi sağlığı üzerine çalışıyor.",
+                "Migren & Baş Ağrısı Günlüğü Protokolü, Uyku Hijyeni Danışmanlığı ve Nörolojik Muayene Rehberi.",
+                "Migren ve gerilim tipi baş ağrıları, periferik sinir yakınmaları, uyku bozuklukları ve koruyucu nörolojik takip."
+        ));
+        // 5. Erkek (Yeni Bölüm: Dahiliye)
+        doktorlar.add(new Doktor(
+                "Burak Demir", "burak.demir", "1234",
+                "Uzm. Dr.", "Dahiliye", "Poliklinik 105", true,
+                "doktor_burak.jpg",
+                "Marmara Üniversitesi Tıp Fakültesi mezunu; iç hastalıkları uzmanlığı ile metabolik sağlık, check-up ve kronik izlem alanında görev yapıyor.",
+                "Metabolik Risk Tarama Programı, Kan & Vitamin Değerleri İzlem Kartı ve Koruyucu Check-Up Rehberi.",
+                "Hipertansiyon, diyabet ve insülin direnci takibi, tiroit/vitamin eksiklikleri ve genel dahili değerlendirme."
         ));
     }
 
@@ -57,7 +75,7 @@ public class KlinikServisi {
                 "Yeni Nesil Yapay Kalp Desteği ve Kardiyolojik Gelişmeler",
                 "Tıp & Teknoloji",
                 "05.12.2026",
-                "haber_kalp.png",
+                "haber_kalp.jpg",
                 "İleri evre kalp yetmezliği vakalarında mekanik dolaşım destek sistemleri ve uzaktan telemetri takibi gündemde. Detay ve görsel için tıklayın.",
                 "Yeni nesil yapay kalp destek cihazları ve sensörlü izlem sistemleri, dolaşım yükünü azaltarak hastaların günlük yaşam kalitesini artırmayı hedefler. "
                         + "Kardiyoloji ekiplerimiz, cihaz parametrelerinin düzenli kontrolü ve erken uyarı takibiyle komplikasyon riskini düşürmeye odaklanır.",

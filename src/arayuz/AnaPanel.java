@@ -72,9 +72,11 @@ public class AnaPanel extends JFrame {
     private JButton btnSikSorulanlar;
     private JButton btnIslemGecmisi;
     private JButton btnRaporlar;
+    private JButton btnYoneticiTakvimi;
     private ButonTasarimi btnTema;
     private ButonTasarimi btnCikis;
     private JPanel yanMenuPanel;
+    private JButton btnYorumlar;
 
     private DoktorlarPaneli doktorlarPaneli;
     private HaberlerPaneli haberlerPaneli;
@@ -83,6 +85,8 @@ public class AnaPanel extends JFrame {
     private IslemGecmisiPaneli islemGecmisiPaneli;
     private RaporPaneli raporPaneli;
     private RandevuHastaPaneli randevuPaneli;
+    private YorumlarPaneli yorumlarPaneli;
+    private YoneticiTakvimPaneli yoneticiTakvimPaneli;
 
     private double boyCm = 165.0;
     private double kiloKg = 58.0;
@@ -136,14 +140,14 @@ public class AnaPanel extends JFrame {
         vkiDeger = hesaplaVki(boyCm, kiloKg);
 
         setTitle("VitaCore Klinik Otomasyonu - " + rolTurkce(aktifKullanici.getRol()) + " Paneli");
-        setSize(1240, 780);
-        setMinimumSize(new Dimension(1020, 680));
+        setSize(1280, 780);
+        setMinimumSize(new Dimension(1060, 680));
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         ArkaPlanTasarimi anaZemin = new ArkaPlanTasarimi(true);
-        anaZemin.setLayout(new BorderLayout(14, 14));
-        anaZemin.setBorder(new EmptyBorder(14, 14, 14, 14));
+        anaZemin.setLayout(new BorderLayout(16, 14));
+        anaZemin.setBorder(new EmptyBorder(14, 16, 14, 16));
 
         yanMenuPanel = yanMenuOlustur();
         anaZemin.add(yanMenuPanel, BorderLayout.WEST);
@@ -160,8 +164,10 @@ public class AnaPanel extends JFrame {
         haberlerPaneli = new HaberlerPaneli(aktifKullanici, klinikServisi);
         iletisimPaneli = iletisimPaneliOlustur();
         sikSorulanSorularPaneli = new SikSorulanSorularPaneli();
-        islemGecmisiPaneli = new IslemGecmisiPaneli();
-        raporPaneli = new RaporPaneli(randevuServisi);
+        islemGecmisiPaneli = new IslemGecmisiPaneli(aktifKullanici);
+        raporPaneli = new RaporPaneli(aktifKullanici, randevuServisi);
+        yorumlarPaneli = new YorumlarPaneli(aktifKullanici);
+        icerikPanel.add(yorumlarPaneli, "YORUMLAR");
 
         icerikPanel.add(randevuPaneli, "RANDEVU");
         icerikPanel.add(doktorlarPaneli, "DOKTORLAR");
@@ -171,12 +177,23 @@ public class AnaPanel extends JFrame {
         icerikPanel.add(islemGecmisiPaneli, "ISLEM_GECMISI");
         icerikPanel.add(raporPaneli, "RAPORLAR");
 
+        if (yoneticiMi()) {
+            yoneticiTakvimPaneli = new YoneticiTakvimPaneli(aktifKullanici);
+            icerikPanel.add(yoneticiTakvimPaneli, "YONETICI_TAKVIMI");
+        }
+
         sagAlan.add(icerikPanel, BorderLayout.CENTER);
         anaZemin.add(sagAlan, BorderLayout.CENTER);
 
         setContentPane(anaZemin);
         temaUygula();
         guncelleEkranVerileri();
+    }
+
+    private boolean yoneticiMi() {
+        return aktifKullanici != null
+                && ("Yönetici".equalsIgnoreCase(aktifKullanici.getRol())
+                || "YONETICI".equalsIgnoreCase(aktifKullanici.getRol()));
     }
 
     private IletisimPaneli iletisimPaneliOlustur() {
@@ -249,9 +266,12 @@ public class AnaPanel extends JFrame {
         btnIletisim = menuButonuOlustur("İletişim", TemaYoneticisi.anaVurgu());
         btnSikSorulanlar = menuButonuOlustur("Sık Sorulanlar", TemaYoneticisi.basari());
         btnIslemGecmisi = menuButonuOlustur("İşlem Geçmişi", TemaYoneticisi.morVurgu());
-        btnIslemGecmisi.setVisible(aktifKullanici.getRol().equalsIgnoreCase("Yönetici"));
-        btnRaporlar = menuButonuOlustur("Raporlar", TemaYoneticisi.uyari());
-        btnRaporlar.setVisible(aktifKullanici.getRol().equalsIgnoreCase("Yönetici"));
+        btnRaporlar = menuButonuOlustur("Sağlık ve İlaç Takibi", TemaYoneticisi.uyari());
+        btnYorumlar = menuButonuOlustur("Yorumlar", TemaYoneticisi.anaVurgu());
+        btnYorumlar.addActionListener(e -> {
+            yorumlarPaneli.panelYenile();
+            ekranGoster("YORUMLAR", "Yorumlar");
+        });
 
         btnAnaEkran.addActionListener(e -> ekranGoster("ANA", "Ana Ekran"));
         btnRandevu.addActionListener(e -> ekranGoster("RANDEVU", aktifKullanici.getRol().equalsIgnoreCase("Hasta") ? "Randevularım" : "Hasta & Randevu"));
@@ -263,23 +283,49 @@ public class AnaPanel extends JFrame {
             islemGecmisiPaneli.kayitlariYukle();
             ekranGoster("ISLEM_GECMISI", "İşlem Geçmişi");
         });
-        btnRaporlar.addActionListener(e -> ekranGoster("RAPORLAR", "Raporlar"));
+        btnRaporlar.addActionListener(e -> {
+            raporPaneli.panelYenile();
+            ekranGoster("RAPORLAR", "Sağlık ve İlaç Takibi");
+        });
 
         butonlar.add(btnAnaEkran);
         butonlar.add(Box.createVerticalStrut(10));
+
         butonlar.add(btnRandevu);
         butonlar.add(Box.createVerticalStrut(10));
-        butonlar.add(btnDoktorlar);
+
+        butonlar.add(btnRaporlar);
         butonlar.add(Box.createVerticalStrut(10));
-        butonlar.add(btnHaberler);
-        butonlar.add(Box.createVerticalStrut(10));
-        butonlar.add(btnIletisim);
-        butonlar.add(Box.createVerticalStrut(10));
-        butonlar.add(btnSikSorulanlar);
-        butonlar.add(Box.createVerticalStrut(10));
+
         butonlar.add(btnIslemGecmisi);
         butonlar.add(Box.createVerticalStrut(10));
-        butonlar.add(btnRaporlar);
+
+        butonlar.add(btnDoktorlar);
+        butonlar.add(Box.createVerticalStrut(10));
+
+        butonlar.add(btnYorumlar);
+        butonlar.add(Box.createVerticalStrut(10));
+
+        butonlar.add(btnHaberler);
+        butonlar.add(Box.createVerticalStrut(10));
+
+        butonlar.add(btnSikSorulanlar);
+        butonlar.add(Box.createVerticalStrut(10));
+
+        butonlar.add(btnIletisim);
+        butonlar.add(Box.createVerticalStrut(10));
+
+        if (yoneticiMi()) {
+            btnYoneticiTakvimi = menuButonuOlustur("Yönetici Takvimi", TemaYoneticisi.morVurgu());
+            btnYoneticiTakvimi.addActionListener(e -> {
+                if (yoneticiTakvimPaneli != null) {
+                    yoneticiTakvimPaneli.temaUygula();
+                }
+                ekranGoster("YONETICI_TAKVIMI", "Yönetici Takvimi");
+            });
+            butonlar.add(btnYoneticiTakvimi);
+            butonlar.add(Box.createVerticalStrut(10));
+        }
 
         btnCikis = new ButonTasarimi("Rol Değiştir / Çıkış", TemaYoneticisi.kritik());
         btnCikis.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
@@ -343,13 +389,16 @@ public class AnaPanel extends JFrame {
         JPanel icerik = new JPanel();
         icerik.setLayout(new BoxLayout(icerik, BoxLayout.Y_AXIS));
         icerik.setOpaque(false);
-        icerik.setBorder(new EmptyBorder(2, 2, 12, 6));
+        icerik.setBorder(new EmptyBorder(4, 8, 12, 10));
 
-        JPanel ozetSatir = new JPanel(new GridLayout(1, 3, 12, 0));
+        JPanel ozetSatir = new JPanel(new GridLayout(1, 3, 16, 0));
         ozetSatir.setOpaque(false);
-        ozetSatir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
+        ozetSatir.setBorder(new EmptyBorder(2, 6, 2, 6));
+        ozetSatir.setPreferredSize(new Dimension(0, 100));
+        ozetSatir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 102));
 
         kartGelis = new KartPanelTasarimi(new BorderLayout(4, 4));
+        kartGelis.setBorder(new EmptyBorder(10, 16, 10, 16));
         kartGelis.setOzelKenarlikRengi(TemaYoneticisi.anaVurgu());
         lblGelisBaslik = new JLabel("Son Klinik Geliş");
         lblGelisBaslik.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -359,6 +408,7 @@ public class AnaPanel extends JFrame {
         kartGelis.add(lblGelisDeger, BorderLayout.CENTER);
 
         kartBoyKilo = new KartPanelTasarimi(new BorderLayout(4, 4));
+        kartBoyKilo.setBorder(new EmptyBorder(10, 16, 10, 16));
         kartBoyKilo.setOzelKenarlikRengi(TemaYoneticisi.morVurgu());
         lblBoyBaslik = new JLabel("Boy / Kilo");
         lblBoyBaslik.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -368,6 +418,7 @@ public class AnaPanel extends JFrame {
         kartBoyKilo.add(lblBoyKiloDeger, BorderLayout.CENTER);
 
         kartVkiUst = new KartPanelTasarimi(new BorderLayout(4, 4));
+        kartVkiUst.setBorder(new EmptyBorder(10, 16, 10, 16));
         kartVkiUst.setOzelKenarlikRengi(TemaYoneticisi.basari());
         lblVkiBaslik = new JLabel("Vücut Kitle İndeksi (VKİ)");
         lblVkiBaslik.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -566,7 +617,6 @@ public class AnaPanel extends JFrame {
         return scroll;
     }
 
-    // Seçilen havaya göre başlık, sembol ve öneriyi günceller
     private void havaSec(String kategori) {
         for (String[] secenek : HAVA_SECENEKLERI) {
             if (secenek[0].equals(kategori)) {
@@ -985,6 +1035,8 @@ public class AnaPanel extends JFrame {
         if (randevuPaneli != null) {
             randevuPaneli.temaUygula();
         }
+        if (yorumlarPaneli != null) yorumlarPaneli.temaUygula();
+        if (yoneticiTakvimPaneli != null) yoneticiTakvimPaneli.temaUygula();
 
         revalidate();
         repaint();
