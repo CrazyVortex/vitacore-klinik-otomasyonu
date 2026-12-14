@@ -15,17 +15,26 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JComboBox;
+import javax.swing.ImageIcon;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Frame;
+import java.awt.GraphicsEnvironment;
 import java.awt.GridLayout;
+import java.awt.Rectangle;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.Locale;
 
 public class IletisimPaneli extends JPanel {
@@ -61,6 +70,16 @@ public class IletisimPaneli extends JPanel {
 
         lblKlinikGorsel = new JLabel(GorselYukleyici.ikonYukle(KLINIK_GORSELLER[0], 300, 170, "VitaCore Klinik"));
         lblKlinikGorsel.setHorizontalAlignment(JLabel.CENTER);
+        lblKlinikGorsel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        lblKlinikGorsel.setToolTipText("Tam boyutta görüntülemek için tıklayın");
+        lblKlinikGorsel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    klinikGorseliniBuyut();
+                }
+            }
+        });
 
         JPanel gorselAlt = new JPanel(new BorderLayout());
         gorselAlt.setOpaque(false);
@@ -171,6 +190,33 @@ public class IletisimPaneli extends JPanel {
         String dosya = KLINIK_GORSELLER[gorselIndex];
         lblKlinikGorsel.setIcon(GorselYukleyici.ikonYukle(dosya, 300, 170, "VitaCore Klinik"));
         lblGorselSayac.setText("Klinik Görünüm " + (gorselIndex + 1) + " / " + KLINIK_GORSELLER.length);
+    }
+
+    private void klinikGorseliniBuyut() {
+        String dosya = KLINIK_GORSELLER[gorselIndex];
+        ImageIcon orijinal = GorselYukleyici.orijinalIkonYukle(dosya);
+        if (orijinal == null || orijinal.getIconWidth() <= 0 || orijinal.getIconHeight() <= 0) {
+            AcilirBildirim.goster(this, "Görsel Açılmadı",
+                    "Klinik görseli okunamadı.", AcilirBildirim.Tur.HATA);
+            return;
+        }
+
+        Frame sahip = (Frame) SwingUtilities.getWindowAncestor(this);
+        JDialog pencere = new JDialog(sahip, "Klinik Görünüm " + (gorselIndex + 1), true);
+        JLabel lblOrijinal = new JLabel(orijinal);
+        lblOrijinal.setHorizontalAlignment(JLabel.CENTER);
+        JScrollPane kaydirma = new JScrollPane(lblOrijinal);
+        kaydirma.setBorder(null);
+        pencere.add(kaydirma, BorderLayout.CENTER);
+
+        Rectangle ekranSinirlari = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int genislik = Math.min(ekranSinirlari.width, Math.max(420, orijinal.getIconWidth() + 40));
+        int yukseklik = Math.min(ekranSinirlari.height, Math.max(320, orijinal.getIconHeight() + 80));
+        pencere.setMinimumSize(new Dimension(Math.min(360, ekranSinirlari.width),
+                Math.min(260, ekranSinirlari.height)));
+        pencere.setSize(genislik, yukseklik);
+        pencere.setLocationRelativeTo(this);
+        pencere.setVisible(true);
     }
 
     private void mesajGonder() {
