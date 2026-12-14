@@ -1,6 +1,8 @@
 import model.Hasta;
 import model.Kullanici;
 import model.Randevu;
+import model.DuyuruHaber;
+import model.YorumKaydi;
 import arayuz.RaporPaneli;
 import arayuz.RandevuHastaPaneli;
 import servis.IslemGecmisiServisi;
@@ -34,6 +36,14 @@ public final class VitaCoreSelfTest {
     private static void yazmaSenaryosu() {
         assertTrue(RandevuServisi.tcKimlikGecerliMi("10000000146"), "Geçerli T.C. reddedildi");
         assertTrue(!RandevuServisi.tcKimlikGecerliMi("10000000147"), "Hatalı kontrol basamağı kabul edildi");
+        List<DuyuruHaber> haberler = new KlinikServisi().getHaberler();
+        assertTrue(haberler.subList(0, 2).stream().allMatch(h -> h.getKaynakUrl() != null
+                        && h.getKaynakUrl().startsWith("https://")
+                        && h.getSonGuncellemeTarihi().matches("\\d{2}\\.\\d{2}\\.\\d{4}")),
+                "Sağlık haberlerinde güvenli kaynak bağlantısı ve kaynak güncelleme tarihi bulunmalı");
+        assertTrue(haberler.get(2).getKaynakUrl() == null
+                        && haberler.get(2).getKaynakBilgisi().contains("kurum içi"),
+                "Klinik içi demo duyurusu dış kaynaklıymış gibi gösterilmemeli");
         RandevuServisi randevular = new RandevuServisi();
         assertTrue(new RaporPaneli(randevular) != null, "Rapor paneli başlatılamadı");
         assertTrue("NORMAL".equals(randevular.aciliyetHesapla(32, "Genel kontrol")), "Normal triaj sınıfı değişti");
@@ -88,6 +98,12 @@ public final class VitaCoreSelfTest {
         new KlinikServisi().mesajKaydet("Test Hasta", "Hasta Danışma", "Test konusu", "Test mesajı");
         IslemGecmisiServisi.kaydet("Test Hasta", "Hasta", "Test kaydı", randevu.getRandevuNo());
         assertTrue(!IslemGecmisiServisi.tumKayitlariGetir().isEmpty(), "İşlem geçmişine kayıt eklenemedi");
+        VeriDeposu.veriGetir().getYorumlar().clear();
+        VeriDeposu.veriGetir().getYorumlar().add(new YorumKaydi(
+                "Test Kullanıcı", 5, "Çok Memnunum", null, null, null,
+                false, true, "Kalıcı Yorum", LocalDateTime.of(2026, 12, 14, 23, 0)));
+        VeriDeposu.veriGetir().yorumlarBaslangicYuklendi();
+        VeriDeposu.kaydet();
     }
 
     private static void okumaSenaryosu(boolean yedekBekleniyor) {
@@ -106,6 +122,9 @@ public final class VitaCoreSelfTest {
                 "İletişim mesajı yeniden başlatma sonrası bulunamadı");
         assertTrue(IslemGecmisiServisi.tumKayitlariGetir().stream().anyMatch(k -> "Test kaydı".equals(k.getIslem())),
                 "İşlem geçmişi yeniden başlatma sonrası bulunamadı");
+        assertTrue(VeriDeposu.veriGetir().getYorumlar().stream()
+                        .anyMatch(y -> "Kalıcı Yorum".equals(y.getYorumMetni())),
+                "Yorum yeniden başlatma sonrası bulunamadı");
         VeriDeposu.kaydet();
     }
 
