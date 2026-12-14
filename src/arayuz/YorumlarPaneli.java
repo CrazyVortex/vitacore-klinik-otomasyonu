@@ -161,6 +161,9 @@ public final class YorumlarPaneli extends JPanel {
             "En Düşük Puan",
             "Memnuniyete Göre"
     });
+    private final JComboBox<String> cmbYildizFiltresi = new JComboBox<>(new String[]{
+            "Tüm Puanlar", "5 Yıldız", "4 Yıldız", "3 Yıldız", "2 Yıldız", "1 Yıldız"
+    });
 
     private final KartPanelTasarimi formKart = new KartPanelTasarimi(new BorderLayout(6, 4));
     private final JLabel lblAdEtiket = new JLabel("Ad:");
@@ -578,6 +581,10 @@ public final class YorumlarPaneli extends JPanel {
         lblOrtalamaPuan.setForeground(TemaYoneticisi.durumAltinMetin());
         sagSirala.add(lblOrtalamaPuan);
 
+        cmbYildizFiltresi.setPreferredSize(new Dimension(112, 30));
+        cmbYildizFiltresi.addActionListener(e -> yorumListesiniGuncelle());
+        sagSirala.add(cmbYildizFiltresi);
+
         lblSiralaEtiket.setFont(new Font("Segoe UI", Font.BOLD, 12));
         cmbSirala.setPreferredSize(new Dimension(155, 30));
         cmbSirala.addActionListener(e -> yorumListesiniGuncelle());
@@ -878,6 +885,11 @@ public final class YorumlarPaneli extends JPanel {
 
     private void yorumListesiniGuncelle() {
         List<YorumKaydi> sirali = new ArrayList<>(yorumlar);
+        String yildizFiltresi = (String) cmbYildizFiltresi.getSelectedItem();
+        if (yildizFiltresi != null && !"Tüm Puanlar".equals(yildizFiltresi)) {
+            int seciliYildiz = Integer.parseInt(yildizFiltresi.substring(0, 1));
+            sirali.removeIf(yorum -> yorum.yildiz != seciliYildiz);
+        }
         String secim = (String) cmbSirala.getSelectedItem();
 
         Comparator<YorumKaydi> karsilastirici;

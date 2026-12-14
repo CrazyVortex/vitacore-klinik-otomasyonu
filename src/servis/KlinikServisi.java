@@ -80,7 +80,8 @@ public class KlinikServisi {
                 "Yeni nesil yapay kalp destek cihazları ve sensörlü izlem sistemleri, dolaşım yükünü azaltarak hastaların günlük yaşam kalitesini artırmayı hedefler. "
                         + "Kardiyoloji ekiplerimiz, cihaz parametrelerinin düzenli kontrolü ve erken uyarı takibiyle komplikasyon riskini düşürmeye odaklanır.",
                 "Avantajlar: Yaşam kalitesinde artış, düzenli veri takibi ve hastaneye acil yatışların azalması. "
-                        + "Dezavantajlar: Yüksek maliyet, düzenli pil/cihaz bakımı gereksinimi ve enfeksiyon/pıhtı riskine karşı sıkı takip zorunluluğu."
+                        + "Dezavantajlar: Yüksek maliyet, düzenli pil/cihaz bakımı gereksinimi ve enfeksiyon/pıhtı riskine karşı sıkı takip zorunluluğu.",
+                "VitaCore demo içeriği; harici kaynak belirtilmedi", "Belirtilmedi"
         ));
         haberler.add(new DuyuruHaber(
                 "Yeni Hedefe Yönelik İlaç Tedavisi: Etki ve Olası Yan Etkiler",
@@ -91,7 +92,8 @@ public class KlinikServisi {
                 "Hedefe yönelik moleküller, sağlıklı dokulara verilen zararı sınırlayarak doğrudan hastalıklı mekanizmayı hedef alır. "
                         + "Tedavi sürecinde düzenli kan/biyokimya kontrolleri ve hekim doz ayarlaması büyük önem taşır.",
                 "Avantajlar: Daha seçici etki mekanizması ve klasik tedavilere kıyasla daha hedefli klinik yanıt. "
-                        + "Dezavantajlar: Kişiye göre değişen yan etkiler (bulantı, halsizlik, karaciğer/kan değerlerinde dalgalanma) ve düzenli laboratuvar takibi ihtiyacı."
+                        + "Dezavantajlar: Kişiye göre değişen yan etkiler (bulantı, halsizlik, karaciğer/kan değerlerinde dalgalanma) ve düzenli laboratuvar takibi ihtiyacı.",
+                "VitaCore demo içeriği; harici kaynak belirtilmedi", "Belirtilmedi"
         ));
         haberler.add(new DuyuruHaber(
                 "VitaCore'da Yeni Kardiyo-Metabolik Bölüm ve Sosyal Yardım Desteği",
@@ -102,7 +104,8 @@ public class KlinikServisi {
                 "Kalp, damar ve metabolik sağlığı birlikte değerlendiren yeni birimimiz hasta kabulüne başladı. "
                         + "Ayrıca sosyal destek kriterlerini karşılayan başvurularda temel check-up ve tahlil danışmanlığı sağlanmaktadır.",
                 "Avantajlar: Tek merkezde çok yönlü değerlendirme, hızlı tahlil yönlendirmesi ve sosyal tarama desteği. "
-                        + "Dezavantajlar: Randevu yoğunluğu dönemlerinde sıra bekleme süresi oluşabilmesi ve ön kayıt belgelerinin eksiksiz gerekmesi."
+                        + "Dezavantajlar: Randevu yoğunluğu dönemlerinde sıra bekleme süresi oluşabilmesi ve ön kayıt belgelerinin eksiksiz gerekmesi.",
+                "VitaCore demo duyurusu", "Belirtilmedi"
         ));
     }
 

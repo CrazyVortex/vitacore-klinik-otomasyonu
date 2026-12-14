@@ -99,6 +99,12 @@ public class AkilliAsistanPaneli extends JPanel {
         girisSatiri.add(mesajKutusu, BorderLayout.CENTER);
         girisSatiri.add(gonderButonu, BorderLayout.EAST);
 
+        JPanel hazirSorular = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        hazirSorular.setOpaque(false);
+        hazirSorular.add(hazirSoruButonu("Baş dönmesi", "Son birkaç gündür başım dönüyor."));
+        hazirSorular.add(hazirSoruButonu("Mide bulantısı", "Midem bulanıyor."));
+        hazirSorular.add(hazirSoruButonu("Kardiyoloji bilgisi", "Kardiyoloji hangi hastalıklara bakar?"));
+
         JPanel aksiyonSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         aksiyonSatiri.setOpaque(false);
         randevuButonu.addActionListener(e -> { if (this.randevuAc != null) this.randevuAc.run(); });
@@ -114,9 +120,16 @@ public class AkilliAsistanPaneli extends JPanel {
         aksiyonSatiri.add(doktorButonu);
         aksiyonSatiri.add(temizleButonu);
 
+        JPanel altAksiyonlar = new JPanel();
+        altAksiyonlar.setOpaque(false);
+        altAksiyonlar.setLayout(new BoxLayout(altAksiyonlar, BoxLayout.Y_AXIS));
+        altAksiyonlar.add(hazirSorular);
+        altAksiyonlar.add(Box.createVerticalStrut(4));
+        altAksiyonlar.add(aksiyonSatiri);
+
         dipnot.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         altKart.add(girisSatiri, BorderLayout.NORTH);
-        altKart.add(aksiyonSatiri, BorderLayout.CENTER);
+        altKart.add(altAksiyonlar, BorderLayout.CENTER);
         altKart.add(dipnot, BorderLayout.SOUTH);
 
         add(ustKart, BorderLayout.NORTH);
@@ -125,6 +138,16 @@ public class AkilliAsistanPaneli extends JPanel {
 
         asistanMesajiEkle("Merhaba! Ben VitaCore'un internetsiz çalışan akıllı yönlendirme asistanıyım. Şikâyetinizi günlük dilde yazabilirsiniz. Belirtinize göre ilgili bölümü ve o bölümün hangi sağlık sorunlarıyla ilgilendiğini açıklayacağım. Gerekirse size ek bir soru soracağım.\n\nÖrnek: 'Son birkaç gündür başım dönüyor.'", false);
         temaUygula();
+    }
+
+    private JButton hazirSoruButonu(String etiket, String mesaj) {
+        JButton buton = new ButonTasarimi(etiket, TemaYoneticisi.asistanVurgu());
+        buton.setToolTipText("Bu örnek soruyu asistana gönderir.");
+        buton.addActionListener(e -> {
+            mesajKutusu.setText(mesaj);
+            mesajGonder(new ActionEvent(buton, ActionEvent.ACTION_PERFORMED, "hazir-soru"));
+        });
+        return buton;
     }
 
     private void mesajGonder(ActionEvent event) {

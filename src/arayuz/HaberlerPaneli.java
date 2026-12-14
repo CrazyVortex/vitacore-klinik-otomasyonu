@@ -242,6 +242,8 @@ public class HaberlerPaneli extends JPanel {
         JLabel lblMetin = new JLabel(
                 "<html><div style='width:460px; color:" + hexRenk + "; line-height:1.6'>"
                         + "<b>Kategori & Tarih:</b> " + h.getKategori() + " (" + h.getTarih() + ")<br><br>"
+                        + "<b>Kaynak:</b> " + h.getKaynakBilgisi() + "<br>"
+                        + "<b>Son güncelleme:</b> " + h.getSonGuncellemeTarihi() + "<br><br>"
                         + "<b>Özet:</b> " + h.getOzet() + "<br><br>"
                         + "<b>Detaylı Açıklama:</b> " + h.getDetay() + "<br><br>"
                         + "<b>Avantaj & Dezavantaj Analizi:</b> " + h.getAvantajDezavantaj()
