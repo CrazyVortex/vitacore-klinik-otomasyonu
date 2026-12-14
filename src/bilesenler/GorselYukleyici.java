@@ -18,6 +18,11 @@ import java.util.Map;
 public class GorselYukleyici {
     private static final Map<String, BufferedImage> ONBELLEK = new LinkedHashMap<>();
 
+    public static ImageIcon orijinalIkonYukle(String dosyaAdi) {
+        BufferedImage kaynak = orijinalGorselGetir(dosyaAdi);
+        return kaynak == null ? null : new ImageIcon(kaynak);
+    }
+
     public static ImageIcon ikonYukle(String dosyaAdi, int genislik, int yukseklik, String yedekMetin) {
         BufferedImage kaynak = orijinalGorselGetir(dosyaAdi);
         if (kaynak == null) {
