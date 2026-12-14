@@ -12,12 +12,14 @@ import servis.VeriDeposu;
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
@@ -200,7 +202,7 @@ public final class YorumlarPaneli extends JPanel {
     private final JPanel yataySeciciPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
     private final ButonTasarimi btnStickerEkle =
             new ButonTasarimi("Sticker Ekle", TemaYoneticisi.morVurgu());
-    private final JButton btnStickerIptal = new JButton("✕");
+    private final ButonTasarimi btnStickerIptal = new ButonTasarimi("Kaldır", RENK_IPTAL);
     private final JLabel lblStickerOnizleme = new JLabel();
     private final JLabel lblYorumEtiket = new JLabel("Yorum:");
     private final JTextArea txtYorum = new JTextArea(2, 24) {
@@ -274,10 +276,14 @@ public final class YorumlarPaneli extends JPanel {
         stickerSecenekleri.clear();
 
         stickerSecenekleri.add(new StickerSecenegi("Seçim Yok", "", null, false, true));
-        stickerSecenekleri.add(new StickerSecenegi("Mutlu", ":)", null, false, false));
-        stickerSecenekleri.add(new StickerSecenegi("Kalpli", "<3", null, false, false));
-        stickerSecenekleri.add(new StickerSecenegi("Teşekkür", "OK", null, false, false));
-        stickerSecenekleri.add(new StickerSecenegi("Düşünceli", "?", null, false, false));
+        stickerSecenekleri.add(new StickerSecenegi("Mutlu", "😊", null, false, false));
+        stickerSecenekleri.add(new StickerSecenegi("Kalpli", "💖", null, false, false));
+        stickerSecenekleri.add(new StickerSecenegi("Teşekkür", "🙏", null, false, false));
+        stickerSecenekleri.add(new StickerSecenegi("Düşünceli", "🤔", null, false, false));
+        stickerSecenekleri.add(new StickerSecenegi("Neşeli", "😄", null, false, false));
+        stickerSecenekleri.add(new StickerSecenegi("Destek", "🤗", null, false, false));
+        stickerSecenekleri.add(new StickerSecenegi("Kutlama", "🎉", null, false, false));
+        stickerSecenekleri.add(new StickerSecenegi("Umut", "🌟", null, false, false));
 
         Path klasorYolu = stickersKlasorunuBul();
         if (klasorYolu != null && Files.isDirectory(klasorYolu)) {
@@ -390,9 +396,10 @@ public final class YorumlarPaneli extends JPanel {
             goruntuGenisligi = orijinal.getIconWidth();
             goruntuYuksekligi = orijinal.getIconHeight();
         } else {
+            lblBuyuk.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 12));
             lblBuyuk.setText(
                     "<html><center><span style='font-size:64px;font-weight:bold;color:"
-                            + renkHex(RENK_STICKER_CERCEVE) + "'>" + html(sticker.ifadeMetni())
+                            + renkHex(RENK_STICKER_CERCEVE) + "\">" + html(sticker.ifadeMetni())
                             + "</span><br><span style='font-size:20px;color:"
                             + renkHex(TemaYoneticisi.birincilMetin()) + "'>" + html(sticker.baslik())
                             + "</span></center></html>"
@@ -498,8 +505,9 @@ public final class YorumlarPaneli extends JPanel {
                 kutuBtn.setVerticalTextPosition(SwingConstants.BOTTOM);
                 kutuBtn.setFont(new Font("Segoe UI", Font.PLAIN, 9));
             } else {
+                kutuBtn.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 12));
                 kutuBtn.setText(
-                        "<html><center><span style='font-size:14px;font-weight:bold;color:"
+                        "<html><center><span style='font-size:20px;font-weight:bold;color:"
                                 + renkHex(RENK_STICKER_CERCEVE) + "'>" + html(s.ifadeMetni())
                                 + "</span><br><span style='font-size:9px;color:"
                                 + renkHex(TemaYoneticisi.birincilMetin()) + "'>" + html(s.baslik())
@@ -544,25 +552,26 @@ public final class YorumlarPaneli extends JPanel {
     }
 
     private void stickerOnizlemeyiGuncelle(StickerSecenegi s) {
+        btnStickerIptal.setEnabled(true);
         if (s == null || s.bosMu()) {
             lblStickerOnizleme.setIcon(null);
             lblStickerOnizleme.setText("Seçim yok");
             lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
             lblStickerOnizleme.setToolTipText(null);
             lblStickerOnizleme.setOpaque(false);
-            btnStickerIptal.setVisible(false);
             return;
         }
-        btnStickerIptal.setVisible(true);
         if (s.gorselMi()) {
             lblStickerOnizleme.setIcon(s.onizlemeIkonu());
             lblStickerOnizleme.setText(" " + s.baslik());
+            lblStickerOnizleme.setFont(new Font("Segoe UI", Font.BOLD, 11));
             lblStickerOnizleme.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             lblStickerOnizleme.setToolTipText("Tam boyutta görüntülemek için tıklayın");
             lblStickerOnizleme.setOpaque(false);
         } else {
             lblStickerOnizleme.setIcon(null);
             lblStickerOnizleme.setText("[" + s.ifadeMetni() + "] " + s.baslik());
+            lblStickerOnizleme.setFont(new Font("Segoe UI Emoji", Font.BOLD, 11));
             lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
             lblStickerOnizleme.setToolTipText(null);
             lblStickerOnizleme.setBackground(TemaYoneticisi.panelLavanta());
@@ -624,10 +633,16 @@ public final class YorumlarPaneli extends JPanel {
                     .findFirst()
                     .orElse(null);
         }
-        return stickerSecenekleri.stream()
+        StickerSecenegi tamEslesme = stickerSecenekleri.stream()
                 .filter(s -> !s.gorselMi() && !s.bosMu()
                         && s.baslik.equals(kayit.getStickerBaslik())
                         && s.ifadeMetni.equals(kayit.getStickerIfadesi()))
+                .findFirst()
+                .orElse(null);
+        if (tamEslesme != null) return tamEslesme;
+        return stickerSecenekleri.stream()
+                .filter(s -> !s.gorselMi() && !s.bosMu()
+                        && s.baslik.equals(kayit.getStickerBaslik()))
                 .findFirst()
                 .orElse(null);
     }
@@ -644,12 +659,21 @@ public final class YorumlarPaneli extends JPanel {
         sol.add(lblBaslik, BorderLayout.NORTH);
         sol.add(lblAltBilgi, BorderLayout.CENTER);
 
-        JPanel sagSirala = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        sagSirala.setOpaque(false);
-
+        JPanel ortalamaSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 2));
+        ortalamaSatiri.setOpaque(false);
         lblOrtalamaPuan.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblOrtalamaPuan.setForeground(TemaYoneticisi.durumAltinMetin());
-        sagSirala.add(lblOrtalamaPuan);
+        lblOrtalamaPuan.setOpaque(true);
+        lblOrtalamaPuan.setBackground(TemaYoneticisi.panelAmber());
+        lblOrtalamaPuan.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(RENK_YILDIZ, 1, true),
+                new EmptyBorder(3, 8, 3, 8)
+        ));
+        ortalamaSatiri.add(lblOrtalamaPuan);
+        sol.add(ortalamaSatiri, BorderLayout.SOUTH);
+
+        JPanel sagSirala = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        sagSirala.setOpaque(false);
 
         cmbYildizFiltresi.setPreferredSize(new Dimension(112, 30));
         cmbYildizFiltresi.addActionListener(e -> yorumListesiniGuncelle());
@@ -671,8 +695,8 @@ public final class YorumlarPaneli extends JPanel {
         sayfaKapsayici.setLayout(new BoxLayout(sayfaKapsayici, BoxLayout.Y_AXIS));
         sayfaKapsayici.setOpaque(false);
 
-        sayfaKapsayici.add(formPaneliniOlustur());
         sayfaKapsayici.add(puanDagilimiBolumunuOlustur());
+        sayfaKapsayici.add(formPaneliniOlustur());
 
         yorumIzgaraPanel.setLayout(new GridLayout(0, sonSutunSayisi, 10, 10));
         yorumIzgaraPanel.setBorder(new EmptyBorder(6, 10, 10, 10));
@@ -808,6 +832,19 @@ public final class YorumlarPaneli extends JPanel {
 
         gbc.gridx = 1; gbc.weightx = 0.25;
         cmbSticker.setPreferredSize(new Dimension(130, 30));
+        cmbSticker.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(
+                    JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus
+            ) {
+                JLabel hucre = (JLabel) super.getListCellRendererComponent(
+                        list, value, index, isSelected, cellHasFocus
+                );
+                boolean emoji = value instanceof StickerSecenegi secenek && !secenek.gorselMi();
+                hucre.setFont(new Font(emoji ? "Segoe UI Emoji" : "Segoe UI", Font.PLAIN, 12));
+                return hucre;
+            }
+        });
         cmbSticker.addActionListener(e -> {
             stickerOnizlemeyiGuncelle((StickerSecenegi) cmbSticker.getSelectedItem());
             yataySeciciVurgusunuGuncelle();
@@ -820,9 +857,9 @@ public final class YorumlarPaneli extends JPanel {
         grid.add(btnStickerEkle, gbc);
 
         gbc.gridx = 3; gbc.weightx = 0;
-        btnStickerIptal.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnStickerIptal.setToolTipText("Seçili sticker/ifadeyi iptal et");
-        btnStickerIptal.setPreferredSize(new Dimension(36, 30));
+        btnStickerIptal.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        btnStickerIptal.setToolTipText("Seçili stickerı yorumdan kaldır");
+        btnStickerIptal.setPreferredSize(new Dimension(76, 30));
         btnStickerIptal.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnStickerIptal.setFocusPainted(false);
         btnStickerIptal.addActionListener(e -> stickerSeciminiTemizle());
@@ -1167,7 +1204,10 @@ public final class YorumlarPaneli extends JPanel {
         ButonTasarimi btnSil = new ButonTasarimi("Sil", RENK_IPTAL);
         btnSil.setFont(new Font("Segoe UI", Font.BOLD, 10));
         btnSil.setBorder(new EmptyBorder(3, 7, 3, 7));
-        btnSil.setPreferredSize(new Dimension(48, 26));
+        btnSil.setText("Sil");
+        btnSil.setHorizontalAlignment(SwingConstants.CENTER);
+        btnSil.setPreferredSize(new Dimension(58, 28));
+        btnSil.setMinimumSize(new Dimension(58, 28));
         btnSil.setToolTipText("Yorumu sil");
         btnSil.addActionListener(e -> yorumSil(y));
 
@@ -1233,9 +1273,10 @@ public final class YorumlarPaneli extends JPanel {
                 lblBuyukStickerKutu.setPreferredSize(new Dimension(icGenislik, 190));
                 lblBuyukStickerKutu.setIcon(y.sticker.kartIkonu(kutuGenislik));
             } else {
+                lblBuyukStickerKutu.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 12));
                 lblBuyukStickerKutu.setPreferredSize(new Dimension(icGenislik, 130));
                 lblBuyukStickerKutu.setText(
-                        "<html><center><span style='font-size:26px;font-weight:bold;color:"
+                        "<html><center><span style='font-size:42px;font-weight:bold;color:"
                                 + renkHex(RENK_STICKER_CERCEVE) + "'>" + html(y.sticker.ifadeMetni())
                                 + "</span><br><span style='font-size:12px;color:"
                                 + renkHex(TemaYoneticisi.birincilMetin()) + "'>" + html(y.sticker.baslik())
@@ -1331,6 +1372,7 @@ public final class YorumlarPaneli extends JPanel {
         lblBaslik.setForeground(metin);
         lblAltBilgi.setForeground(ikincil);
         lblOrtalamaPuan.setForeground(TemaYoneticisi.durumAltinMetin());
+        lblOrtalamaPuan.setBackground(TemaYoneticisi.panelAmber());
         lblPuanDagilimiBaslik.setForeground(metin);
         lblSiralaEtiket.setForeground(metin);
 
@@ -1358,8 +1400,7 @@ public final class YorumlarPaneli extends JPanel {
         cmbSticker.setBackground(TemaYoneticisi.inputArkaPlan());
         cmbSticker.setForeground(metin);
 
-        btnStickerIptal.setBackground(RENK_IPTAL);
-        btnStickerIptal.setForeground(Color.WHITE);
+        btnStickerIptal.setTemelRenk(RENK_IPTAL);
 
         btnDuzenlemeIptal.setBackground(TemaYoneticisi.inputArkaPlan());
         btnDuzenlemeIptal.setForeground(metin);
