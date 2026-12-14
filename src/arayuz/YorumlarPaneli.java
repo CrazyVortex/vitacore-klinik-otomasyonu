@@ -49,6 +49,7 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Polygon;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.font.FontRenderContext;
@@ -662,7 +663,7 @@ public final class YorumlarPaneli extends JPanel {
         sol.add(lblBaslik, BorderLayout.NORTH);
         sol.add(lblAltBilgi, BorderLayout.CENTER);
 
-        JPanel ortalamaSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 2));
+        JPanel ortalamaSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         ortalamaSatiri.setOpaque(false);
         lblOrtalamaPuan.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblOrtalamaPuan.setForeground(TemaYoneticisi.durumAltinMetin());
@@ -673,6 +674,21 @@ public final class YorumlarPaneli extends JPanel {
                 new EmptyBorder(3, 8, 3, 8)
         ));
         ortalamaSatiri.add(lblOrtalamaPuan);
+        btnPuanDagilimi.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnPuanDagilimi.setPreferredSize(new Dimension(196, 32));
+        btnPuanDagilimi.addActionListener(e -> {
+            boolean goster = !puanDagilimiKarti.isVisible();
+            puanDagilimiKarti.setVisible(goster);
+            btnPuanDagilimi.setText(goster
+                    ? "Puan Dağılımını Gizle"
+                    : "Puan Dağılımını Göster");
+            puanDagilimiKarti.getParent().revalidate();
+            puanDagilimiKarti.getParent().repaint();
+            if (goster && anaKaydirmaPaneli != null) {
+                SwingUtilities.invokeLater(() -> anaKaydirmaPaneli.getViewport().setViewPosition(new Point(0, 0)));
+            }
+        });
+        ortalamaSatiri.add(btnPuanDagilimi);
         sol.add(ortalamaSatiri, BorderLayout.SOUTH);
 
         JPanel sagSirala = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -698,7 +714,7 @@ public final class YorumlarPaneli extends JPanel {
         sayfaKapsayici.setLayout(new BoxLayout(sayfaKapsayici, BoxLayout.Y_AXIS));
         sayfaKapsayici.setOpaque(false);
 
-        sayfaKapsayici.add(puanDagilimiBolumunuOlustur());
+        sayfaKapsayici.add(puanDagilimiPaneliniOlustur());
         sayfaKapsayici.add(formPaneliniOlustur());
 
         yorumIzgaraPanel.setLayout(new GridLayout(0, sonSutunSayisi, 10, 10));
@@ -723,30 +739,7 @@ public final class YorumlarPaneli extends JPanel {
         return anaKaydirmaPaneli;
     }
 
-    private Component puanDagilimiBolumunuOlustur() {
-        JPanel bolum = new JPanel();
-        bolum.setLayout(new BoxLayout(bolum, BoxLayout.Y_AXIS));
-        bolum.setOpaque(false);
-        bolum.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JPanel dugmeSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 4));
-        dugmeSatiri.setOpaque(false);
-        btnPuanDagilimi.addActionListener(e -> {
-            boolean goster = !puanDagilimiKarti.isVisible();
-            puanDagilimiKarti.setVisible(goster);
-            btnPuanDagilimi.setText(goster
-                    ? "Puan Dağılımını Gizle"
-                    : "Puan Dağılımını Göster");
-            bolum.revalidate();
-            bolum.repaint();
-        });
-        dugmeSatiri.add(btnPuanDagilimi);
-        bolum.add(dugmeSatiri);
-        bolum.add(puanDagilimiPaneliniOlustur());
-        return bolum;
-    }
-
-    private Component puanDagilimiPaneliniOlustur() {
+    private KartPanelTasarimi puanDagilimiPaneliniOlustur() {
         KartPanelTasarimi kart = new KartPanelTasarimi(new BorderLayout(8, 6));
         kart.setBorder(new EmptyBorder(10, 14, 10, 14));
         kart.setMaximumSize(new Dimension(Integer.MAX_VALUE, 158));
@@ -1374,6 +1367,8 @@ public final class YorumlarPaneli extends JPanel {
     }
 
     public void temaUygula() {
+        Point eskiKaydirmaKonumu = anaKaydirmaPaneli == null
+                ? null : anaKaydirmaPaneli.getViewport().getViewPosition();
         Color metin = TemaYoneticisi.birincilMetin();
         Color ikincil = TemaYoneticisi.ikincilMetin();
 
@@ -1408,6 +1403,7 @@ public final class YorumlarPaneli extends JPanel {
         cmbSticker.setBackground(TemaYoneticisi.inputArkaPlan());
         cmbSticker.setForeground(metin);
 
+        btnPuanDagilimi.setTemelRenk(TemaYoneticisi.anaVurgu());
         btnStickerIptal.setTemelRenk(RENK_IPTAL);
 
         btnDuzenlemeIptal.setBackground(TemaYoneticisi.inputArkaPlan());
@@ -1417,6 +1413,20 @@ public final class YorumlarPaneli extends JPanel {
         ortalamaPuaniGuncelle();
         yataySeciciKutulariniOlustur();
         yorumListesiniGuncelle();
+        if (eskiKaydirmaKonumu != null) {
+            SwingUtilities.invokeLater(() -> {
+                if (anaKaydirmaPaneli == null) return;
+                var gorunum = anaKaydirmaPaneli.getViewport();
+                Dimension gorunumBoyutu = gorunum.getExtentSize();
+                Dimension icerikBoyutu = gorunum.getViewSize();
+                int maxX = Math.max(0, icerikBoyutu.width - gorunumBoyutu.width);
+                int maxY = Math.max(0, icerikBoyutu.height - gorunumBoyutu.height);
+                gorunum.setViewPosition(new Point(
+                        Math.min(eskiKaydirmaKonumu.x, maxX),
+                        Math.min(eskiKaydirmaKonumu.y, maxY)
+                ));
+            });
+        }
         btnStickerEkle.repaint();
         btnEkle.repaint();
         repaint();
