@@ -275,7 +275,7 @@ public class IletisimPaneli extends JPanel {
         txtMesaj.setText("");
         AcilirBildirim.goster(
                 this,
-                "Mesaj İletildi",
+                "Mesaj İletildi.",
                 "Mesajınız " + cmbBirim.getSelectedItem() + " birimine başarıyla gönderildi.",
                 AcilirBildirim.Tur.BASARI
         );
