@@ -5,6 +5,7 @@ import Tasarimlar.KartPanelTasarimi;
 import Tasarimlar.MetinKutusuTasarimi;
 import Tasarimlar.TemaYoneticisi;
 import bilesenler.AcilirBildirim;
+import bilesenler.GorselYukleyici;
 import model.Kullanici;
 import model.UygulamaVerisi;
 import servis.VeriDeposu;
@@ -113,6 +114,12 @@ public final class YorumlarPaneli extends JPanel {
             return gorseliOlcekle(kaynakDosya, 72, 48);
         }
 
+        ImageIcon emojiIkonu(int boyut) {
+            if (gorselMi || bosMu || ifadeMetni == null || ifadeMetni.isBlank()) return null;
+            String dosyaAdi = "emoji_" + Integer.toHexString(ifadeMetni.codePointAt(0)) + ".png";
+            return GorselYukleyici.ikonYukle(dosyaAdi, boyut, boyut, baslik);
+        }
+
         ImageIcon onizlemeIkonu() {
             if (!gorselMi || kaynakDosya == null) return null;
             return gorseliOlcekle(kaynakDosya, 68, 44);
@@ -121,7 +128,7 @@ public final class YorumlarPaneli extends JPanel {
         @Override
         public String toString() {
             if (bosMu) return "Seçim Yok";
-            return gorselMi ? baslik + " (Sticker)" : ifadeMetni + " " + baslik;
+            return gorselMi ? baslik + " (Sticker)" : baslik;
         }
     }
 
@@ -396,14 +403,11 @@ public final class YorumlarPaneli extends JPanel {
             goruntuGenisligi = orijinal.getIconWidth();
             goruntuYuksekligi = orijinal.getIconHeight();
         } else {
-            lblBuyuk.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 12));
-            lblBuyuk.setText(
-                    "<html><center><span style='font-size:64px;font-weight:bold;color:"
-                            + renkHex(RENK_STICKER_CERCEVE) + "\">" + html(sticker.ifadeMetni())
-                            + "</span><br><span style='font-size:20px;color:"
-                            + renkHex(TemaYoneticisi.birincilMetin()) + "'>" + html(sticker.baslik())
-                            + "</span></center></html>"
-            );
+            lblBuyuk.setIcon(sticker.emojiIkonu(128));
+            lblBuyuk.setText(sticker.baslik());
+            lblBuyuk.setFont(new Font("Segoe UI", Font.PLAIN, 20));
+            lblBuyuk.setHorizontalTextPosition(SwingConstants.CENTER);
+            lblBuyuk.setVerticalTextPosition(SwingConstants.BOTTOM);
         }
 
         JScrollPane gorselKaydirma = new JScrollPane(lblBuyuk);
@@ -505,14 +509,11 @@ public final class YorumlarPaneli extends JPanel {
                 kutuBtn.setVerticalTextPosition(SwingConstants.BOTTOM);
                 kutuBtn.setFont(new Font("Segoe UI", Font.PLAIN, 9));
             } else {
-                kutuBtn.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 12));
-                kutuBtn.setText(
-                        "<html><center><span style='font-size:20px;font-weight:bold;color:"
-                                + renkHex(RENK_STICKER_CERCEVE) + "'>" + html(s.ifadeMetni())
-                                + "</span><br><span style='font-size:9px;color:"
-                                + renkHex(TemaYoneticisi.birincilMetin()) + "'>" + html(s.baslik())
-                                + "</span></center></html>"
-                );
+                kutuBtn.setIcon(s.emojiIkonu(28));
+                kutuBtn.setText(s.baslik());
+                kutuBtn.setHorizontalTextPosition(SwingConstants.CENTER);
+                kutuBtn.setVerticalTextPosition(SwingConstants.BOTTOM);
+                kutuBtn.setFont(new Font("Segoe UI", Font.PLAIN, 9));
             }
 
             kutuBtn.addActionListener(e -> {
@@ -569,9 +570,11 @@ public final class YorumlarPaneli extends JPanel {
             lblStickerOnizleme.setToolTipText("Tam boyutta görüntülemek için tıklayın");
             lblStickerOnizleme.setOpaque(false);
         } else {
-            lblStickerOnizleme.setIcon(null);
-            lblStickerOnizleme.setText("[" + s.ifadeMetni() + "] " + s.baslik());
-            lblStickerOnizleme.setFont(new Font("Segoe UI Emoji", Font.BOLD, 11));
+            lblStickerOnizleme.setIcon(s.emojiIkonu(40));
+            lblStickerOnizleme.setText(" " + s.baslik());
+            lblStickerOnizleme.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            lblStickerOnizleme.setHorizontalTextPosition(SwingConstants.RIGHT);
+            lblStickerOnizleme.setVerticalTextPosition(SwingConstants.CENTER);
             lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
             lblStickerOnizleme.setToolTipText(null);
             lblStickerOnizleme.setBackground(TemaYoneticisi.panelLavanta());
@@ -840,8 +843,16 @@ public final class YorumlarPaneli extends JPanel {
                 JLabel hucre = (JLabel) super.getListCellRendererComponent(
                         list, value, index, isSelected, cellHasFocus
                 );
-                boolean emoji = value instanceof StickerSecenegi secenek && !secenek.gorselMi();
-                hucre.setFont(new Font(emoji ? "Segoe UI Emoji" : "Segoe UI", Font.PLAIN, 12));
+                if (value instanceof StickerSecenegi secenek) {
+                    hucre.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+                    if (!secenek.gorselMi() && !secenek.bosMu()) {
+                        hucre.setIcon(secenek.emojiIkonu(20));
+                        hucre.setText(secenek.baslik());
+                    } else {
+                        hucre.setIcon(null);
+                        hucre.setText(secenek.toString());
+                    }
+                }
                 return hucre;
             }
         });
@@ -1273,15 +1284,12 @@ public final class YorumlarPaneli extends JPanel {
                 lblBuyukStickerKutu.setPreferredSize(new Dimension(icGenislik, 190));
                 lblBuyukStickerKutu.setIcon(y.sticker.kartIkonu(kutuGenislik));
             } else {
-                lblBuyukStickerKutu.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 12));
+                lblBuyukStickerKutu.setFont(new Font("Segoe UI", Font.PLAIN, 12));
                 lblBuyukStickerKutu.setPreferredSize(new Dimension(icGenislik, 130));
-                lblBuyukStickerKutu.setText(
-                        "<html><center><span style='font-size:42px;font-weight:bold;color:"
-                                + renkHex(RENK_STICKER_CERCEVE) + "'>" + html(y.sticker.ifadeMetni())
-                                + "</span><br><span style='font-size:12px;color:"
-                                + renkHex(TemaYoneticisi.birincilMetin()) + "'>" + html(y.sticker.baslik())
-                                + "</span></center></html>"
-                );
+                lblBuyukStickerKutu.setIcon(y.sticker.emojiIkonu(72));
+                lblBuyukStickerKutu.setText(y.sticker.baslik());
+                lblBuyukStickerKutu.setHorizontalTextPosition(SwingConstants.CENTER);
+                lblBuyukStickerKutu.setVerticalTextPosition(SwingConstants.BOTTOM);
             }
 
             final StickerSecenegi tiklananSticker = y.sticker;

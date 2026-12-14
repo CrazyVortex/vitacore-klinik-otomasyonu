@@ -32,7 +32,8 @@ VitaCore Klinik, Java Swing kullanılarak geliştirilmiş masaüstü tabanlı bi
 - Yönetici için tarih aralığına göre raporlama, doktor yoğunluğu ve randevu durumu özetleri.
 - Kimlik bilgilerini içermeyen CSV raporu ve veri yedekleme.
 - Yorumlara gerçek emoji veya özel sticker görseli ekleme; yorum ekleme, düzenleme ve silme, yıldız puanına göre filtreleme/sıralama ve açılır yıldız dağılımı.
-- Yorum metinleri kartlarda tam görünür; sticker'lar ile iletişim galerisindeki fotoğraflar ayrı pencerede açılır. Küçük görseller özgün boyutlarında, büyük görseller pencereye orantılı biçimde sığdırılarak gösterilir.
+- Yorum metinleri kartlarda tam görünür; sticker'lar ayrı pencerede açılır. İletişim fotoğrafları panel içinde görüntülenir.
+- Yerleşik emoji çizimleri Twemoji'ye (© Twitter, Inc. ve katkı sağlayanlar) aittir; CC BY 4.0 kapsamında arayüz boyutlarına göre ölçeklenerek kullanılır: <https://github.com/twitter/twemoji> · <https://creativecommons.org/licenses/by/4.0/>.
 
 ## Görsel tasarım güncellemesi
 
