@@ -1,5 +1,6 @@
 package arayuz;
 
+import javax.swing.SwingConstants;
 import Tasarimlar.ButonTasarimi;
 import Tasarimlar.KartPanelTasarimi;
 import Tasarimlar.MetinKutusuTasarimi;
@@ -11,6 +12,7 @@ import servis.IslemGecmisiServisi;
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -19,6 +21,7 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
+import javax.swing.table.TableColumn;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -75,9 +78,12 @@ public class IslemGecmisiPaneli extends JPanel {
         metinler.add(baslik, BorderLayout.NORTH);
         metinler.add(durum, BorderLayout.CENTER);
 
-        // Kayıtlar, sol menüden bu ekrana her girişte zaten yeniden yüklenir.
-        // Bu nedenle aynı işi tekrar eden ayrı bir Yenile düğmesi gösterilmez.
+        ButonTasarimi gecmisiTemizle = new ButonTasarimi("Geçmişi Temizle", TemaYoneticisi.kritik());
+        gecmisiTemizle.setVisible(yonetici);
+        gecmisiTemizle.addActionListener(e -> gecmisiTemizleAksiyonu());
+
         ust.add(metinler, BorderLayout.CENTER);
+        ust.add(gecmisiTemizle, BorderLayout.EAST);
 
         JPanel ustBolum = new JPanel(new BorderLayout(0, 8));
         ustBolum.setOpaque(false);
@@ -105,18 +111,41 @@ public class IslemGecmisiPaneli extends JPanel {
         tablo.setShowGrid(false);
         tablo.setIntercellSpacing(new Dimension(0, 3));
         tablo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        tablo.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
 
+        int islemKolonIndex = yonetici ? 3 : 1;
         for (int i = 0; i < tablo.getColumnCount(); i++) {
-            tablo.getColumnModel().getColumn(i).setCellRenderer(new DefaultTableCellRenderer() {
+            TableColumn kolon = tablo.getColumnModel().getColumn(i);
+            if (i == 0) {
+                kolon.setMinWidth(145);
+                kolon.setPreferredWidth(160);
+                kolon.setMaxWidth(185);
+            } else if (yonetici && i == 1) {
+                kolon.setMinWidth(120);
+                kolon.setPreferredWidth(145);
+            } else if (yonetici && i == 2) {
+                kolon.setMinWidth(90);
+                kolon.setPreferredWidth(105);
+                kolon.setMaxWidth(130);
+            } else if (i == islemKolonIndex) {
+                kolon.setMinWidth(280);
+                kolon.setPreferredWidth(460);
+            } else {
+                kolon.setMinWidth(90);
+                kolon.setPreferredWidth(110);
+                kolon.setMaxWidth(140);
+            }
+
+            kolon.setCellRenderer(new DefaultTableCellRenderer() {
                 @Override
                 public Component getTableCellRendererComponent(JTable table, Object value,
                                                                boolean selected, boolean focus, int row, int column) {
                     Component c = super.getTableCellRendererComponent(table, value, selected, focus, row, column);
                     c.setBackground(selected ? TemaYoneticisi.anaVurgu()
                             : row % 2 == 0 ? TemaYoneticisi.kartArkaPlan() : TemaYoneticisi.kartIkincil());
-                    c.setForeground(selected ? TemaYoneticisi.kontrastliMetin(TemaYoneticisi.anaVurgu())
-                            : TemaYoneticisi.birincilMetin());
+                    c.setForeground(selected ? Color.WHITE : TemaYoneticisi.birincilMetin());
                     setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+                    setToolTipText(value == null || value.toString().isBlank() ? null : value.toString());
                     return c;
                 }
             });
@@ -131,6 +160,96 @@ public class IslemGecmisiPaneli extends JPanel {
 
         temaUygula();
         kayitlariYukle();
+    }
+
+    private void gecmisiTemizleAksiyonu() {
+        if (!yonetici) {
+            return;
+        }
+        if (temayaUygunOnayPenceresi(
+                "İşlem Geçmişini Temizle",
+                "Tüm işlem geçmişi kayıtları kalıcı olarak silinecek. Devam etmek istiyor musunuz?"
+        )) {
+            IslemGecmisiServisi.kayitlariTemizle();
+            String adSoyad = (aktifKullanici != null && aktifKullanici.getAdSoyad() != null && !aktifKullanici.getAdSoyad().isBlank())
+                    ? aktifKullanici.getAdSoyad()
+                    : "Yönetici";
+            String rol = (aktifKullanici != null && aktifKullanici.getRol() != null && !aktifKullanici.getRol().isBlank())
+                    ? aktifKullanici.getRol()
+                    : "Yönetici";
+            IslemGecmisiServisi.kaydet(adSoyad, rol, "İşlem geçmişi temizlendi", "-");
+            kayitlariYukle();
+        }
+    }
+
+    private boolean temayaUygunOnayPenceresi(String pencereBasligi, String mesaj) {
+        final boolean[] onaylandi = {false};
+        java.awt.Window sahip = javax.swing.SwingUtilities.getWindowAncestor(this);
+        javax.swing.JDialog dialog = new javax.swing.JDialog(
+                sahip,
+                pencereBasligi,
+                java.awt.Dialog.ModalityType.APPLICATION_MODAL
+        );
+        dialog.setLayout(new BorderLayout());
+        dialog.getContentPane().setBackground(TemaYoneticisi.kartArkaPlan());
+
+        JPanel anaKutu = new JPanel(new BorderLayout(0, 16));
+        anaKutu.setBackground(TemaYoneticisi.kartArkaPlan());
+        anaKutu.setBorder(new javax.swing.border.EmptyBorder(20, 22, 18, 22));
+
+        // Üst kısım: uyarı rozeti + başlık
+        JPanel ustSatir = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        ustSatir.setOpaque(false);
+
+        JLabel rozet = new JLabel("DİKKAT", SwingConstants.CENTER);
+        rozet.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        rozet.setForeground(Color.WHITE);
+        rozet.setBackground(TemaYoneticisi.kritik());
+        rozet.setOpaque(true);
+        rozet.setBorder(new javax.swing.border.EmptyBorder(4, 9, 4, 9));
+
+        JLabel lblBaslik = new JLabel(pencereBasligi);
+        lblBaslik.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblBaslik.setForeground(TemaYoneticisi.birincilMetin());
+
+        ustSatir.add(rozet);
+        ustSatir.add(lblBaslik);
+
+        // Orta kısım: açıklama metni
+        JLabel lblMesaj = new JLabel(
+                "<html><div style='width:310px; line-height:1.5;'>" + mesaj + "</div></html>"
+        );
+        lblMesaj.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        lblMesaj.setForeground(TemaYoneticisi.ikincilMetin());
+
+        // Alt kısım: aksiyon butonları
+        JPanel altSatir = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        altSatir.setOpaque(false);
+
+        ButonTasarimi btnVazgec = new ButonTasarimi("Vazgeç", TemaYoneticisi.anaVurgu());
+        btnVazgec.setPreferredSize(new Dimension(105, 36));
+        btnVazgec.addActionListener(e -> dialog.dispose());
+
+        ButonTasarimi btnSil = new ButonTasarimi("Evet, Sil", TemaYoneticisi.kritik());
+        btnSil.setPreferredSize(new Dimension(115, 36));
+        btnSil.addActionListener(e -> {
+            onaylandi[0] = true;
+            dialog.dispose();
+        });
+
+        altSatir.add(btnVazgec);
+        altSatir.add(btnSil);
+
+        anaKutu.add(ustSatir, BorderLayout.NORTH);
+        anaKutu.add(lblMesaj, BorderLayout.CENTER);
+        anaKutu.add(altSatir, BorderLayout.SOUTH);
+
+        dialog.add(anaKutu, BorderLayout.CENTER);
+        dialog.pack();
+        dialog.setResizable(false);
+        dialog.setLocationRelativeTo(sahip);
+        dialog.setVisible(true);
+        return onaylandi[0];
     }
 
     private JPanel filtrePaneliOlustur() {

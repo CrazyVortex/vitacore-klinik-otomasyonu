@@ -8,24 +8,37 @@ import bilesenler.AcilirBildirim;
 import bilesenler.DurumRozeti;
 import bilesenler.GorselYukleyici;
 import model.Kullanici;
-import servis.KlinikServisi;
 import servis.IslemGecmisiServisi;
+import servis.KlinikServisi;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dialog;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Image;
+import java.awt.Toolkit;
+import java.awt.Window;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.Locale;
 
 public class IletisimPaneli extends JPanel {
@@ -61,6 +74,16 @@ public class IletisimPaneli extends JPanel {
 
         lblKlinikGorsel = new JLabel(GorselYukleyici.ikonYukle(KLINIK_GORSELLER[0], 300, 170, "VitaCore Klinik"));
         lblKlinikGorsel.setHorizontalAlignment(JLabel.CENTER);
+        lblKlinikGorsel.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        lblKlinikGorsel.setToolTipText("Büyütmek için tıklayın");
+        lblKlinikGorsel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    fotografiBuyut();
+                }
+            }
+        });
 
         JPanel gorselAlt = new JPanel(new BorderLayout());
         gorselAlt.setOpaque(false);
@@ -106,7 +129,7 @@ public class IletisimPaneli extends JPanel {
         lblSagBaslik.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblSagBaslik.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel oturumSatir = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        JPanel oturumSatir = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         oturumSatir.setOpaque(false);
         oturumSatir.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -171,6 +194,65 @@ public class IletisimPaneli extends JPanel {
         String dosya = KLINIK_GORSELLER[gorselIndex];
         lblKlinikGorsel.setIcon(GorselYukleyici.ikonYukle(dosya, 300, 170, "VitaCore Klinik"));
         lblGorselSayac.setText("Klinik Görünüm " + (gorselIndex + 1) + " / " + KLINIK_GORSELLER.length);
+    }
+
+    private void fotografiBuyut() {
+        String dosya = KLINIK_GORSELLER[gorselIndex];
+        Icon ikon = GorselYukleyici.ikonYukle(dosya, 760, 440, "VitaCore Klinik");
+        ImageIcon imageIcon = null;
+        if (ikon instanceof ImageIcon) {
+            imageIcon = (ImageIcon) ikon;
+        } else {
+            Icon mevcut = lblKlinikGorsel.getIcon();
+            if (mevcut instanceof ImageIcon) {
+                imageIcon = (ImageIcon) mevcut;
+            }
+        }
+        if (imageIcon == null) {
+            return;
+        }
+
+        Window sahip = SwingUtilities.getWindowAncestor(this);
+        String baslik = "Klinik Görünüm (" + (gorselIndex + 1) + " / " + KLINIK_GORSELLER.length + ")";
+        JDialog dialog = new JDialog(sahip, baslik, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setLayout(new BorderLayout(10, 10));
+        dialog.getContentPane().setBackground(TemaYoneticisi.kartArkaPlan());
+
+        Dimension ekran = Toolkit.getDefaultToolkit().getScreenSize();
+        int maxGenislik = (int) (ekran.width * 0.62);
+        int maxYukseklik = (int) (ekran.height * 0.58);
+
+        int genislik = Math.max(1, imageIcon.getIconWidth());
+        int yukseklik = Math.max(1, imageIcon.getIconHeight());
+
+        double oran = Math.min((double) maxGenislik / genislik, (double) maxYukseklik / yukseklik);
+
+        int yeniGenislik = Math.max(1, (int) (genislik * oran));
+        int yeniYukseklik = Math.max(1, (int) (yukseklik * oran));
+
+        Image buyukResim = imageIcon.getImage().getScaledInstance(yeniGenislik, yeniYukseklik, Image.SCALE_SMOOTH);
+        JLabel buyukLabel = new JLabel(new ImageIcon(buyukResim), SwingConstants.CENTER);
+        buyukLabel.setPreferredSize(new Dimension(yeniGenislik, yeniYukseklik));
+        buyukLabel.setBorder(new EmptyBorder(12, 12, 4, 12));
+        buyukLabel.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        buyukLabel.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                dialog.dispose();
+            }
+        });
+
+        JPanel altPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 8));
+        altPanel.setOpaque(false);
+        ButonTasarimi btnKapat = new ButonTasarimi("Kapat", TemaYoneticisi.anaVurgu());
+        btnKapat.addActionListener(e -> dialog.dispose());
+        altPanel.add(btnKapat);
+
+        dialog.add(buyukLabel, BorderLayout.CENTER);
+        dialog.add(altPanel, BorderLayout.SOUTH);
+        dialog.pack();
+        dialog.setLocationRelativeTo(sahip);
+        dialog.setVisible(true);
     }
 
     private void mesajGonder() {

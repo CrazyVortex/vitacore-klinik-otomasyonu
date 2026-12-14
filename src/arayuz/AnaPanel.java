@@ -379,14 +379,20 @@ public class AnaPanel extends JFrame {
         lblUstBaslik = new JLabel("Ana Ekran");
         lblUstBaslik.setFont(new Font("Segoe UI", Font.BOLD, 18));
 
-        rozetRol = new DurumRozeti("ROL: " + aktifKullanici.getRol(), TemaYoneticisi.anaVurgu());
+        String rolMetni = rolTurkce(aktifKullanici.getRol());
+        rozetRol = new DurumRozeti(rolMetni, TemaYoneticisi.anaVurgu());
 
         lblKullaniciBilgi = new JLabel(aktifKullanici.getAdSoyad());
         lblKullaniciBilgi.setFont(new Font("Segoe UI", Font.BOLD, 13));
 
         sol.add(lblUstBaslik);
         sol.add(rozetRol);
-        sol.add(lblKullaniciBilgi);
+        if (aktifKullanici.getAdSoyad() != null
+                && !aktifKullanici.getAdSoyad().isBlank()
+                && !aktifKullanici.getAdSoyad().equalsIgnoreCase(aktifKullanici.getRol())
+                && !aktifKullanici.getAdSoyad().equalsIgnoreCase(rolMetni)) {
+            sol.add(lblKullaniciBilgi);
+        }
 
         btnTema = new ButonTasarimi(
                 TemaYoneticisi.isKaranlikMod() ? "Açık Mod" : "Koyu Mod",
@@ -1007,10 +1013,15 @@ public class AnaPanel extends JFrame {
     }
 
     private String rolTurkce(String rol) {
-        return switch (rol) {
-            case "YONETICI" -> "Yönetici";
-            default -> "Hasta";
-        };
+        if (rol == null) return "";
+        String r = rol.trim().toLowerCase(new Locale("tr", "TR"));
+        if (r.contains("yönetici") || r.contains("yonetici") || r.equals("admin")) {
+            return "Yönetici";
+        }
+        if (r.contains("hasta")) {
+            return "Hasta";
+        }
+        return rol;
     }
 
     private void temaUygula() {
