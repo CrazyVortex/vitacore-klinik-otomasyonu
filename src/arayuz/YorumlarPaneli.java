@@ -1136,22 +1136,17 @@ public final class YorumlarPaneli extends JPanel {
         JPanel islemButonlari = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         islemButonlari.setOpaque(false);
 
-        JButton btnGuncelle = new JButton("Düzenle");
+        ButonTasarimi btnGuncelle = new ButonTasarimi("Düzenle", RENK_GUNCELLE);
         btnGuncelle.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        btnGuncelle.setBackground(RENK_GUNCELLE);
-        btnGuncelle.setForeground(Color.WHITE);
-        btnGuncelle.setFocusPainted(false);
-        btnGuncelle.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnGuncelle.setMargin(new Insets(2, 6, 2, 6));
+        btnGuncelle.setBorder(new EmptyBorder(3, 7, 3, 7));
+        btnGuncelle.setPreferredSize(new Dimension(76, 26));
         btnGuncelle.addActionListener(e -> duzenlemeyeBasla(y));
 
-        JButton btnSil = new JButton("Sil");
+        ButonTasarimi btnSil = new ButonTasarimi("Sil", RENK_IPTAL);
         btnSil.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        btnSil.setBackground(RENK_IPTAL);
-        btnSil.setForeground(Color.WHITE);
-        btnSil.setFocusPainted(false);
-        btnSil.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnSil.setMargin(new Insets(2, 6, 2, 6));
+        btnSil.setBorder(new EmptyBorder(3, 7, 3, 7));
+        btnSil.setPreferredSize(new Dimension(48, 26));
+        btnSil.setToolTipText("Yorumu sil");
         btnSil.addActionListener(e -> yorumSil(y));
 
         islemButonlari.add(btnGuncelle);
