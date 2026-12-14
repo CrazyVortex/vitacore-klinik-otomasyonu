@@ -277,7 +277,7 @@ public class AnaPanel extends JFrame {
         ustMarka.add(lblMarkaAd);
 
         JPanel butonlar = new JPanel();
-        butonlar.setLayout(new BoxLayout(butonlar, BoxLayout.Y_AXIS));
+        butonlar.setLayout(new GridLayout(0, 1, 0, 4));
         butonlar.setOpaque(false);
 
         btnAnaEkran = menuButonuOlustur("Ana Ekran", TemaYoneticisi.basari());
@@ -315,34 +315,24 @@ public class AnaPanel extends JFrame {
         });
 
         butonlar.add(btnAnaEkran);
-        butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnRandevu);
-        butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnAkilliAsistan);
-        butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnRaporlar);
-        butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnIslemGecmisi);
-        butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnDoktorlar);
-        butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnYorumlar);
-        butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnHaberler);
-        butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnSikSorulanlar);
-        butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnIletisim);
-        butonlar.add(Box.createVerticalStrut(10));
 
         if (yoneticiMi()) {
             btnYoneticiTakvimi = menuButonuOlustur("Yönetici Takvimi", TemaYoneticisi.takvimVurgu());
@@ -353,7 +343,6 @@ public class AnaPanel extends JFrame {
                 ekranGoster("YONETICI_TAKVIMI", "Yönetici Takvimi");
             });
             butonlar.add(btnYoneticiTakvimi);
-            butonlar.add(Box.createVerticalStrut(10));
         }
 
         btnCikis = new ButonTasarimi("Rol Değiştir / Çıkış", TemaYoneticisi.kritik());
