@@ -101,7 +101,7 @@ public final class VitaCoreSelfTest {
         VeriDeposu.veriGetir().getYorumlar().clear();
         VeriDeposu.veriGetir().getYorumlar().add(new YorumKaydi(
                 "Test Kullanıcı", 5, "Çok Memnunum", null, null, null,
-                false, true, "Kalıcı Yorum", LocalDateTime.of(2026, 12, 14, 23, 0)));
+                false, true, "Kalıcı Yorum", LocalDateTime.of(2026, 12, 14, 23, 0), "test.patient"));
         VeriDeposu.veriGetir().yorumlarBaslangicYuklendi();
         VeriDeposu.kaydet();
     }
@@ -123,8 +123,9 @@ public final class VitaCoreSelfTest {
         assertTrue(IslemGecmisiServisi.tumKayitlariGetir().stream().anyMatch(k -> "Test kaydı".equals(k.getIslem())),
                 "İşlem geçmişi yeniden başlatma sonrası bulunamadı");
         assertTrue(VeriDeposu.veriGetir().getYorumlar().stream()
-                        .anyMatch(y -> "Kalıcı Yorum".equals(y.getYorumMetni())),
-                "Yorum yeniden başlatma sonrası bulunamadı");
+                        .anyMatch(y -> "Kalıcı Yorum".equals(y.getYorumMetni())
+                                && "test.patient".equals(y.getSahibiKullaniciAdi())),
+                "Yorum sahibi yeniden başlatma sonrası korunamadı");
         VeriDeposu.kaydet();
     }
 

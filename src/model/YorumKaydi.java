@@ -16,10 +16,19 @@ public final class YorumKaydi implements Serializable {
     private final boolean stickerBosMu;
     private final String yorumMetni;
     private final LocalDateTime tarihSaat;
+    private final String sahibiKullaniciAdi;
 
     public YorumKaydi(String ad, int yildiz, String memnuniyet, String stickerBaslik,
                       String stickerIfadesi, String stickerDosyaAdi, boolean stickerGorselMi,
                       boolean stickerBosMu, String yorumMetni, LocalDateTime tarihSaat) {
+        this(ad, yildiz, memnuniyet, stickerBaslik, stickerIfadesi, stickerDosyaAdi,
+                stickerGorselMi, stickerBosMu, yorumMetni, tarihSaat, null);
+    }
+
+    public YorumKaydi(String ad, int yildiz, String memnuniyet, String stickerBaslik,
+                      String stickerIfadesi, String stickerDosyaAdi, boolean stickerGorselMi,
+                      boolean stickerBosMu, String yorumMetni, LocalDateTime tarihSaat,
+                      String sahibiKullaniciAdi) {
         this.ad = ad;
         this.yildiz = yildiz;
         this.memnuniyet = memnuniyet;
@@ -30,6 +39,7 @@ public final class YorumKaydi implements Serializable {
         this.stickerBosMu = stickerBosMu;
         this.yorumMetni = yorumMetni;
         this.tarihSaat = tarihSaat;
+        this.sahibiKullaniciAdi = sahibiKullaniciAdi;
     }
 
     public String getAd() { return ad; }
@@ -42,4 +52,5 @@ public final class YorumKaydi implements Serializable {
     public boolean isStickerBosMu() { return stickerBosMu; }
     public String getYorumMetni() { return yorumMetni; }
     public LocalDateTime getTarihSaat() { return tarihSaat; }
+    public String getSahibiKullaniciAdi() { return sahibiKullaniciAdi; }
 }

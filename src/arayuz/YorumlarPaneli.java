@@ -140,6 +140,7 @@ public final class YorumlarPaneli extends JPanel {
         StickerSecenegi sticker;
         String yorumMetni;
         LocalDateTime tarihSaat;
+        String sahibiKullaniciAdi;
 
         YorumKaydi(
                 String ad,
@@ -147,7 +148,8 @@ public final class YorumlarPaneli extends JPanel {
                 String memnuniyet,
                 StickerSecenegi sticker,
                 String yorumMetni,
-                LocalDateTime tarihSaat
+                LocalDateTime tarihSaat,
+                String sahibiKullaniciAdi
         ) {
             this.ad = ad;
             this.yildiz = yildiz;
@@ -155,6 +157,7 @@ public final class YorumlarPaneli extends JPanel {
             this.sticker = sticker;
             this.yorumMetni = yorumMetni;
             this.tarihSaat = tarihSaat;
+            this.sahibiKullaniciAdi = sahibiKullaniciAdi;
         }
 
         int memnuniyetPuani() {
@@ -594,7 +597,8 @@ public final class YorumlarPaneli extends JPanel {
                         kayit.getMemnuniyet(),
                         kayitStickeriniBul(kayit),
                         kayit.getYorumMetni(),
-                        kayit.getTarihSaat()
+                        kayit.getTarihSaat(),
+                        kayit.getSahibiKullaniciAdi()
                 ));
             }
             return;
@@ -612,7 +616,8 @@ public final class YorumlarPaneli extends JPanel {
                 "Çok Memnunum",
                 ilk,
                 "Tahlil ve ilaç takip ekranı çok düzenli, gün gün takip etmek kolay.",
-                LocalDateTime.of(2026, 12, 10, 14, 20)
+                LocalDateTime.of(2026, 12, 10, 14, 20),
+                null
         ));
         yorumlar.add(new YorumKaydi(
                 "Mert Arslan",
@@ -620,7 +625,8 @@ public final class YorumlarPaneli extends JPanel {
                 "Memnunum",
                 ikinci,
                 "Rutin kontrol ve ilaç saatlerimi tek ekranda net görebiliyorum.",
-                LocalDateTime.of(2026, 12, 8, 10, 45)
+                LocalDateTime.of(2026, 12, 8, 10, 45),
+                null
         ));
         veri.yorumlarBaslangicYuklendi();
         yorumlariPersistEt();
@@ -991,7 +997,22 @@ public final class YorumlarPaneli extends JPanel {
         stickerSeciminiTemizle();
     }
 
+    private boolean yorumSilmeYetkisiVarMi(YorumKaydi yorum) {
+        if (aktifKullanici == null || yorum == null) return false;
+        if ("Yönetici".equalsIgnoreCase(aktifKullanici.getRol())) return true;
+        String yorumSahibi = yorum.sahibiKullaniciAdi;
+        String aktifKullaniciAdi = aktifKullanici.getKullaniciAdi();
+        return yorumSahibi != null && aktifKullaniciAdi != null
+                && yorumSahibi.equalsIgnoreCase(aktifKullaniciAdi);
+    }
+
     private void yorumSil(YorumKaydi yorum) {
+        if (!yorumSilmeYetkisiVarMi(yorum)) {
+            AcilirBildirim.goster(this, "Yetki Yok",
+                    "Başka kullanıcıların yorumlarını yalnızca yönetici silebilir.",
+                    AcilirBildirim.Tur.UYARI);
+            return;
+        }
         int onay = JOptionPane.showConfirmDialog(
                 this,
                 "Bu yorumu silmek istediğinize emin misiniz?",
@@ -1056,7 +1077,8 @@ public final class YorumlarPaneli extends JPanel {
                     memnuniyet != null ? memnuniyet : "Memnunum",
                     sticker,
                     metin,
-                    LocalDateTime.now()
+                    LocalDateTime.now(),
+                    aktifKullanici == null ? null : aktifKullanici.getKullaniciAdi()
             ));
             txtYorum.setText("");
             txtYorum.repaint();
@@ -1084,7 +1106,8 @@ public final class YorumlarPaneli extends JPanel {
                     sticker != null && sticker.gorselMi,
                     sticker == null || sticker.bosMu,
                     yorum.yorumMetni,
-                    yorum.tarihSaat
+                    yorum.tarihSaat,
+                    yorum.sahibiKullaniciAdi
             ));
         }
         veri.yorumlarBaslangicYuklendi();
@@ -1216,7 +1239,9 @@ public final class YorumlarPaneli extends JPanel {
         btnSil.addActionListener(e -> yorumSil(y));
 
         islemButonlari.add(btnGuncelle);
-        islemButonlari.add(btnSil);
+        if (yorumSilmeYetkisiVarMi(y)) {
+            islemButonlari.add(btnSil);
+        }
 
         adVeButonlar.add(lblAd, BorderLayout.CENTER);
         adVeButonlar.add(islemButonlari, BorderLayout.EAST);
