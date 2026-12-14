@@ -25,6 +25,11 @@ public final class IslemGecmisiServisi {
         VeriDeposu.kaydet();
     }
 
+    public static synchronized void kayitlariTemizle() {
+        KAYITLAR.clear();
+        VeriDeposu.kaydet();
+    }
+
     public static synchronized List<IslemKaydi> tumKayitlariGetir() {
         return Collections.unmodifiableList(new ArrayList<>(KAYITLAR));
     }

@@ -17,8 +17,8 @@ import servis.RandevuServisi;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -62,6 +62,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.time.Period;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -310,6 +311,15 @@ public class RandevuHastaPaneli extends JPanel {
         }
 
         tabloScroll = new JScrollPane(tablo);
+        tablo.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
+        var noSutunu = tablo.getColumnModel().getColumn(0);
+        noSutunu.setMinWidth(85);
+        noSutunu.setPreferredWidth(90);
+        noSutunu.setMaxWidth(105);
+        int[] sutunGenislikleri = {65, 115, 140, 105, 110, 195, 175, 135, 90, 105};
+        for (int i = 0; i < sutunGenislikleri.length && i < tablo.getColumnCount(); i++) {
+            tablo.getColumnModel().getColumn(i).setPreferredWidth(sutunGenislikleri[i]);
+        }
         tabloScroll.setBorder(null);
 
         JPanel altButonlar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
@@ -516,14 +526,13 @@ public class RandevuHastaPaneli extends JPanel {
 
     private void takvimSeciciAc(Window sahip, MetinKutusuTasarimi hedefKutu, KoyuSecimKutusu cmbDoktor) {
         JDialog takvimDialog = new JDialog(sahip, "Randevu Günü ve Saat Seçimi", Dialog.ModalityType.APPLICATION_MODAL);
-        takvimDialog.setSize(400, 470);
-        takvimDialog.setLocationRelativeTo(hedefKutu);
+        takvimDialog.setSize(440, 590);
 
         JPanel anaPanel = new JPanel(new BorderLayout(8, 8));
         anaPanel.setBackground(TemaYoneticisi.kartArkaPlan());
         anaPanel.setBorder(new EmptyBorder(12, 12, 12, 12));
-        final YearMonth[] aktifAy = {YearMonth.now()};
         final LocalDate[] secilenTarih = {LocalDate.now().plusDays(1)};
+        final YearMonth[] aktifAy = {YearMonth.from(secilenTarih[0])};
 
         JPanel ustBar = new JPanel(new BorderLayout());
         ustBar.setOpaque(false);
@@ -548,12 +557,19 @@ public class RandevuHastaPaneli extends JPanel {
 
         JPanel saatPanel = new JPanel(new BorderLayout(6, 6));
         saatPanel.setOpaque(false);
-        JLabel lblDurum = new JLabel("Gün seçimi zorunludur; saat isteğe bağlıdır.", SwingConstants.CENTER);
+        saatPanel.setPreferredSize(new Dimension(410, 155));
+        JLabel lblDurum = new JLabel("Bir saat seçin ya da yalnızca günü seçin.", SwingConstants.CENTER);
         lblDurum.setForeground(TemaYoneticisi.ikincilMetin());
 
-        JComboBox<String> cmbSaat = new JComboBox<>();
-        cmbSaat.setBackground(TemaYoneticisi.inputArkaPlan());
-        cmbSaat.setForeground(TemaYoneticisi.birincilMetin());
+        JPanel saatIzgara = new JPanel(new GridLayout(0, 4, 5, 5));
+        saatIzgara.setOpaque(false);
+        JScrollPane saatKaydirma = new JScrollPane(saatIzgara,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        saatKaydirma.setBorder(null);
+        saatKaydirma.setOpaque(false);
+        saatKaydirma.getViewport().setOpaque(false);
+        saatKaydirma.setPreferredSize(new Dimension(390, 88));
+        final String[] secilenSaat = {null};
 
         ButonTasarimi btnSadeceGunSec = new ButonTasarimi("Sadece Günü Seç (Saatsiz)", TemaYoneticisi.morVurgu());
         btnSadeceGunSec.addActionListener(ev -> {
@@ -562,10 +578,11 @@ public class RandevuHastaPaneli extends JPanel {
         });
 
         ButonTasarimi btnSaatiSec = new ButonTasarimi("Seçili Günü ve Saati Al", TemaYoneticisi.basari());
+        btnSaatiSec.setEnabled(false);
         btnSaatiSec.addActionListener(ev -> {
-            Object saat = cmbSaat.getSelectedItem();
-            if (saat == null) return;
-            hedefKutu.setText(secilenTarih[0].format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " " + saat);
+            if (secilenSaat[0] == null) return;
+            hedefKutu.setText(secilenTarih[0].format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+                    + " " + secilenSaat[0]);
             takvimDialog.dispose();
         });
 
@@ -574,7 +591,6 @@ public class RandevuHastaPaneli extends JPanel {
         JLabel lblSaat = new JLabel("Saat (İsteğe Bağlı):");
         lblSaat.setForeground(TemaYoneticisi.birincilMetin());
         saatSecim.add(lblSaat);
-        saatSecim.add(cmbSaat);
 
         JPanel butonSatiri = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 2));
         butonSatiri.setOpaque(false);
@@ -582,18 +598,46 @@ public class RandevuHastaPaneli extends JPanel {
         butonSatiri.add(btnSaatiSec);
 
         saatPanel.add(lblDurum, BorderLayout.NORTH);
-        saatPanel.add(saatSecim, BorderLayout.CENTER);
+        saatPanel.add(saatSecim, BorderLayout.WEST);
+        saatPanel.add(saatKaydirma, BorderLayout.CENTER);
         saatPanel.add(butonSatiri, BorderLayout.SOUTH);
 
         Runnable saatleriYenile = () -> {
-            cmbSaat.removeAllItems();
+            saatIzgara.removeAll();
+            secilenSaat[0] = null;
             for (String saat : randevuServisi.uygunSaatleriGetir(cmbDoktor.getSeciliDeger(), secilenTarih[0])) {
-                cmbSaat.addItem(saat);
+                JButton btnSaat = new JButton(saat);
+                btnSaat.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                btnSaat.setFocusPainted(false);
+                btnSaat.setCursor(new Cursor(Cursor.HAND_CURSOR));
+                btnSaat.setBackground(TemaYoneticisi.inputArkaPlan());
+                btnSaat.setForeground(TemaYoneticisi.birincilMetin());
+                btnSaat.setBorder(BorderFactory.createLineBorder(TemaYoneticisi.kartKenarlik()));
+                btnSaat.addActionListener(ev -> {
+                    secilenSaat[0] = saat;
+                    for (Component bilesen : saatIzgara.getComponents()) {
+                        if (bilesen instanceof JButton diger) {
+                            boolean secili = diger == btnSaat;
+                            diger.setBackground(secili ? TemaYoneticisi.anaVurgu()
+                                    : TemaYoneticisi.inputArkaPlan());
+                            diger.setForeground(secili
+                                    ? TemaYoneticisi.kontrastliMetin(TemaYoneticisi.anaVurgu())
+                                    : TemaYoneticisi.birincilMetin());
+                        }
+                    }
+                    btnSaatiSec.setEnabled(true);
+                });
+                saatIzgara.add(btnSaat);
             }
-            boolean uygun = cmbSaat.getItemCount() > 0;
-            lblDurum.setText(uygun ? "Uygun saatler listelendi (saat seçmeyebilirsiniz):" : "Bu gün için uygun saat kalmadı.");
+            boolean uygun = saatIzgara.getComponentCount() > 0;
+            lblDurum.setText(uygun ? "Saat seçmek için aşağıdaki saat düğmelerine tıklayın:"
+                    : "Bu gün için uygun saat kalmadı.");
             lblDurum.setForeground(uygun ? TemaYoneticisi.birincilMetin() : TemaYoneticisi.ikincilMetin());
-            btnSaatiSec.setEnabled(uygun);
+            btnSaatiSec.setEnabled(false);
+            saatIzgara.revalidate();
+            saatIzgara.repaint();
+            saatKaydirma.revalidate();
+            saatKaydirma.repaint();
         };
 
         final Runnable[] ayiCiz = new Runnable[1];
@@ -642,6 +686,96 @@ public class RandevuHastaPaneli extends JPanel {
         anaPanel.add(gunlerGrid, BorderLayout.CENTER);
         anaPanel.add(saatPanel, BorderLayout.SOUTH);
         takvimDialog.setContentPane(anaPanel);
+        takvimDialog.setLocationRelativeTo(hedefKutu);
+        takvimDialog.setVisible(true);
+    }
+
+    private void dogumTarihiSeciciAc(Window sahip, MetinKutusuTasarimi hedefKutu) {
+        JDialog takvimDialog = new JDialog(sahip, "Doğum Tarihi Seçimi", Dialog.ModalityType.APPLICATION_MODAL);
+        takvimDialog.setSize(360, 330);
+
+        JPanel anaPanel = new JPanel(new BorderLayout(8, 8));
+        anaPanel.setBackground(TemaYoneticisi.kartArkaPlan());
+        anaPanel.setBorder(new EmptyBorder(12, 12, 12, 12));
+
+        LocalDate baslangic = LocalDate.now().minusYears(30);
+        try {
+            LocalDate mevcutTarih = LocalDate.parse(hedefKutu.getText().trim(), DOGUM_TARIHI_FORMATI);
+            if (!mevcutTarih.isAfter(LocalDate.now())) baslangic = mevcutTarih;
+        } catch (DateTimeParseException ignored) {
+        }
+        LocalDate vurguluTarih = baslangic;
+        final YearMonth[] aktifAy = {YearMonth.from(baslangic)};
+
+        JPanel ustBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 2));
+        ustBar.setOpaque(false);
+        JComboBox<String> cmbAy = new JComboBox<>();
+        for (int ay = 1; ay <= 12; ay++) {
+            cmbAy.addItem(Month.of(ay).getDisplayName(java.time.format.TextStyle.FULL, new Locale("tr")));
+        }
+        JComboBox<Integer> cmbYil = new JComboBox<>();
+        for (int yil = LocalDate.now().getYear(); yil >= 1900; yil--) cmbYil.addItem(yil);
+        cmbAy.setSelectedIndex(aktifAy[0].getMonthValue() - 1);
+        cmbYil.setSelectedItem(aktifAy[0].getYear());
+        cmbAy.setBackground(TemaYoneticisi.inputArkaPlan());
+        cmbAy.setForeground(TemaYoneticisi.birincilMetin());
+        cmbYil.setBackground(TemaYoneticisi.inputArkaPlan());
+        cmbYil.setForeground(TemaYoneticisi.birincilMetin());
+        cmbAy.setPreferredSize(new Dimension(150, 30));
+        cmbYil.setPreferredSize(new Dimension(90, 30));
+        ustBar.add(cmbAy);
+        ustBar.add(cmbYil);
+
+        JPanel gunlerGrid = new JPanel(new GridLayout(7, 7, 4, 4));
+        gunlerGrid.setOpaque(false);
+        Runnable[] ayiCiz = new Runnable[1];
+        ayiCiz[0] = () -> {
+            gunlerGrid.removeAll();
+            for (String gunAdi : new String[]{"Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"}) {
+                JLabel baslik = new JLabel(gunAdi, SwingConstants.CENTER);
+                baslik.setFont(new Font("Segoe UI", Font.BOLD, 11));
+                baslik.setForeground(TemaYoneticisi.placeholderRenk());
+                gunlerGrid.add(baslik);
+            }
+            LocalDate ilkGun = aktifAy[0].atDay(1);
+            for (int i = 1; i < ilkGun.getDayOfWeek().getValue(); i++) gunlerGrid.add(new JLabel(""));
+            LocalDate bugun = LocalDate.now();
+            for (int gun = 1; gun <= aktifAy[0].lengthOfMonth(); gun++) {
+                LocalDate tarih = aktifAy[0].atDay(gun);
+                JButton btnGun = new JButton(String.valueOf(gun));
+                btnGun.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+                btnGun.setFocusPainted(false);
+                btnGun.setCursor(new Cursor(Cursor.HAND_CURSOR));
+                btnGun.setBackground(TemaYoneticisi.inputArkaPlan());
+                btnGun.setForeground(TemaYoneticisi.birincilMetin());
+                btnGun.setBorder(BorderFactory.createLineBorder(TemaYoneticisi.kartKenarlik()));
+                btnGun.setEnabled(!tarih.isAfter(bugun));
+                btnGun.setBackground(tarih.equals(vurguluTarih)
+                        ? TemaYoneticisi.anaVurgu() : TemaYoneticisi.inputArkaPlan());
+                if (tarih.equals(vurguluTarih)) {
+                    btnGun.setForeground(TemaYoneticisi.kontrastliMetin(TemaYoneticisi.anaVurgu()));
+                }
+                btnGun.addActionListener(e -> {
+                    hedefKutu.setText(tarih.format(DateTimeFormatter.ofPattern("dd.MM.uuuu")));
+                    takvimDialog.dispose();
+                });
+                gunlerGrid.add(btnGun);
+            }
+            gunlerGrid.revalidate();
+            gunlerGrid.repaint();
+        };
+        Runnable seciliAyiAyarla = () -> {
+            aktifAy[0] = YearMonth.of((Integer) cmbYil.getSelectedItem(), cmbAy.getSelectedIndex() + 1);
+            ayiCiz[0].run();
+        };
+        cmbAy.addActionListener(e -> seciliAyiAyarla.run());
+        cmbYil.addActionListener(e -> seciliAyiAyarla.run());
+        ayiCiz[0].run();
+
+        anaPanel.add(ustBar, BorderLayout.NORTH);
+        anaPanel.add(gunlerGrid, BorderLayout.CENTER);
+        takvimDialog.setContentPane(anaPanel);
+        takvimDialog.setLocationRelativeTo(hedefKutu);
         takvimDialog.setVisible(true);
     }
 
@@ -678,6 +812,7 @@ public class RandevuHastaPaneli extends JPanel {
         );
         YazmayaKaybolanMetinKutusu txtAdSoyad = new YazmayaKaybolanMetinKutusu("Ad Soyad *");
         YazmayaKaybolanMetinKutusu txtDogumTarihi = new YazmayaKaybolanMetinKutusu("Doğum Tarihi * (gg.aa.yyyy)");
+        txtDogumTarihi.setCursor(new Cursor(Cursor.HAND_CURSOR));
         YazmayaKaybolanMaskeliKutusu txtTelefon = new YazmayaKaybolanMaskeliKutusu(
                 MaskeliMetinKutusu.MaskeTuru.TELEFON,
                 "Telefon * (05XXXXXXXXX)"
@@ -695,6 +830,12 @@ public class RandevuHastaPaneli extends JPanel {
             @Override
             public void mousePressed(MouseEvent e) {
                 takvimSeciciAc(dialog, txtTarih, cmbDoktor);
+            }
+        });
+        txtDogumTarihi.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                dogumTarihiSeciciAc(dialog, txtDogumTarihi);
             }
         });
         cmbBrans.degisiklikEkle(() -> cmbDoktor.setSecenekler(doktorSecenekleri(cmbBrans.getSeciliDeger())));
