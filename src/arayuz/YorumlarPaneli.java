@@ -19,6 +19,7 @@ import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
@@ -58,8 +59,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public final class YorumlarPaneli extends JPanel {
     private static final DateTimeFormatter TARIH_FORMATI =
@@ -154,6 +157,10 @@ public final class YorumlarPaneli extends JPanel {
             "Ad, yıldız puanı, memnuniyet durumu ve kutu seçici / sticker ile yorum ekleyin, güncelleyin veya silin."
     );
     private final JLabel lblOrtalamaPuan = new JLabel("Ortalama: -");
+    private final JLabel lblPuanDagilimiBaslik = new JLabel("Yıldız Dağılımı");
+    private final Map<Integer, JLabel> puanDagilimiEtiketleri = new HashMap<>();
+    private final Map<Integer, JLabel> puanDagilimiSayilari = new HashMap<>();
+    private final Map<Integer, JProgressBar> puanDagilimiCubuklari = new HashMap<>();
     private final JLabel lblSiralaEtiket = new JLabel("Sırala:");
     private final JComboBox<String> cmbSirala = new JComboBox<>(new String[]{
             "En Yeni Tarih",
@@ -602,6 +609,7 @@ public final class YorumlarPaneli extends JPanel {
         sayfaKapsayici.setOpaque(false);
 
         sayfaKapsayici.add(formPaneliniOlustur());
+        sayfaKapsayici.add(puanDagilimiPaneliniOlustur());
 
         yorumIzgaraPanel.setLayout(new GridLayout(0, sonSutunSayisi, 10, 10));
         yorumIzgaraPanel.setBorder(new EmptyBorder(6, 10, 10, 10));
@@ -623,6 +631,48 @@ public final class YorumlarPaneli extends JPanel {
         });
 
         return anaKaydirmaPaneli;
+    }
+
+    private Component puanDagilimiPaneliniOlustur() {
+        KartPanelTasarimi kart = new KartPanelTasarimi(new BorderLayout(8, 6));
+        kart.setBorder(new EmptyBorder(10, 14, 10, 14));
+        kart.setMaximumSize(new Dimension(Integer.MAX_VALUE, 158));
+        kart.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        lblPuanDagilimiBaslik.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        kart.add(lblPuanDagilimiBaslik, BorderLayout.NORTH);
+
+        JPanel satirlar = new JPanel(new GridLayout(5, 1, 6, 2));
+        satirlar.setOpaque(false);
+        for (int puan = 5; puan >= 1; puan--) {
+            JPanel satir = new JPanel(new BorderLayout(8, 0));
+            satir.setOpaque(false);
+
+            JLabel etiket = new JLabel(puan + " yıldız");
+            etiket.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+            etiket.setPreferredSize(new Dimension(58, 18));
+            puanDagilimiEtiketleri.put(puan, etiket);
+
+            JProgressBar cubuk = new JProgressBar(0, 1);
+            cubuk.setBorderPainted(false);
+            cubuk.setStringPainted(false);
+            cubuk.setPreferredSize(new Dimension(160, 14));
+            cubuk.setForeground(RENK_YILDIZ);
+            puanDagilimiCubuklari.put(puan, cubuk);
+
+            JLabel adet = new JLabel("0 (0%)");
+            adet.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+            adet.setHorizontalAlignment(SwingConstants.RIGHT);
+            adet.setPreferredSize(new Dimension(58, 18));
+            puanDagilimiSayilari.put(puan, adet);
+
+            satir.add(etiket, BorderLayout.WEST);
+            satir.add(cubuk, BorderLayout.CENTER);
+            satir.add(adet, BorderLayout.EAST);
+            satirlar.add(satir);
+        }
+        kart.add(satirlar, BorderLayout.CENTER);
+        return kart;
     }
 
     private Component formPaneliniOlustur() {
@@ -923,8 +973,31 @@ public final class YorumlarPaneli extends JPanel {
         }
 
         ortalamaPuaniGuncelle();
+        puanDagiliminiGuncelle();
         yorumIzgaraPanel.revalidate();
         yorumIzgaraPanel.repaint();
+    }
+
+    private void puanDagiliminiGuncelle() {
+        int toplam = yorumlar.size();
+        for (int puan = 5; puan >= 1; puan--) {
+            int adet = 0;
+            for (YorumKaydi yorum : yorumlar) {
+                if (yorum.yildiz == puan) adet++;
+            }
+            JProgressBar cubuk = puanDagilimiCubuklari.get(puan);
+            JLabel sayi = puanDagilimiSayilari.get(puan);
+            if (cubuk != null) {
+                cubuk.setMaximum(Math.max(1, toplam));
+                cubuk.setValue(adet);
+                cubuk.setBackground(TemaYoneticisi.kartIkincil());
+                cubuk.setToolTipText(adet + " / " + toplam + " yorum");
+            }
+            if (sayi != null) {
+                int yuzde = toplam == 0 ? 0 : (int) Math.round(adet * 100.0 / toplam);
+                sayi.setText(adet + " (" + yuzde + "%)");
+            }
+        }
     }
 
     private Component yorumKutusuOlustur(YorumKaydi y, int kutuGenislik) {
@@ -1112,10 +1185,15 @@ public final class YorumlarPaneli extends JPanel {
         lblBaslik.setForeground(metin);
         lblAltBilgi.setForeground(ikincil);
         lblOrtalamaPuan.setForeground(TemaYoneticisi.durumAltinMetin());
+        lblPuanDagilimiBaslik.setForeground(metin);
         lblSiralaEtiket.setForeground(metin);
 
+        cmbYildizFiltresi.setBackground(TemaYoneticisi.inputArkaPlan());
+        cmbYildizFiltresi.setForeground(metin);
         cmbSirala.setBackground(TemaYoneticisi.inputArkaPlan());
         cmbSirala.setForeground(metin);
+        puanDagilimiEtiketleri.values().forEach(etiket -> etiket.setForeground(ikincil));
+        puanDagilimiSayilari.values().forEach(adet -> adet.setForeground(metin));
 
         lblAdEtiket.setForeground(metin);
         lblYildizEtiket.setForeground(metin);

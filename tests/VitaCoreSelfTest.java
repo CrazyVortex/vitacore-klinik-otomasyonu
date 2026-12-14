@@ -1,6 +1,7 @@
 import model.Hasta;
 import model.Kullanici;
 import model.Randevu;
+import model.DuyuruHaber;
 import model.YorumKaydi;
 import arayuz.RaporPaneli;
 import arayuz.RandevuHastaPaneli;
@@ -35,6 +36,14 @@ public final class VitaCoreSelfTest {
     private static void yazmaSenaryosu() {
         assertTrue(RandevuServisi.tcKimlikGecerliMi("10000000146"), "Geçerli T.C. reddedildi");
         assertTrue(!RandevuServisi.tcKimlikGecerliMi("10000000147"), "Hatalı kontrol basamağı kabul edildi");
+        List<DuyuruHaber> haberler = new KlinikServisi().getHaberler();
+        assertTrue(haberler.subList(0, 2).stream().allMatch(h -> h.getKaynakUrl() != null
+                        && h.getKaynakUrl().startsWith("https://")
+                        && h.getSonGuncellemeTarihi().matches("\\d{2}\\.\\d{2}\\.\\d{4}")),
+                "Sağlık haberlerinde güvenli kaynak bağlantısı ve kaynak güncelleme tarihi bulunmalı");
+        assertTrue(haberler.get(2).getKaynakUrl() == null
+                        && haberler.get(2).getKaynakBilgisi().contains("kurum içi"),
+                "Klinik içi demo duyurusu dış kaynaklıymış gibi gösterilmemeli");
         RandevuServisi randevular = new RandevuServisi();
         assertTrue(new RaporPaneli(randevular) != null, "Rapor paneli başlatılamadı");
         assertTrue("NORMAL".equals(randevular.aciliyetHesapla(32, "Genel kontrol")), "Normal triaj sınıfı değişti");

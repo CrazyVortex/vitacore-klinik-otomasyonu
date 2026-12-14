@@ -241,9 +241,9 @@ public class HaberlerPaneli extends JPanel {
         String hexRenk = TemaYoneticisi.isKaranlikMod() ? "#FFFFFF" : "#0C1422";
         JLabel lblMetin = new JLabel(
                 "<html><div style='width:460px; color:" + hexRenk + "; line-height:1.6'>"
-                        + "<b>Kategori & Tarih:</b> " + h.getKategori() + " (" + h.getTarih() + ")<br><br>"
-                        + "<b>Kaynak:</b> " + h.getKaynakBilgisi() + "<br>"
-                        + "<b>Son güncelleme:</b> " + h.getSonGuncellemeTarihi() + "<br><br>"
+                        + "<b>Kategori & yayın tarihi:</b> " + h.getKategori() + " (" + h.getTarih() + ")<br><br>"
+                        + "<b>İlgili kaynak:</b> " + h.getKaynakBilgisi() + "<br>"
+                        + "<b>Kaynak sayfası güncellemesi:</b> " + h.getSonGuncellemeTarihi() + "<br><br>"
                         + "<b>Özet:</b> " + h.getOzet() + "<br><br>"
                         + "<b>Detaylı Açıklama:</b> " + h.getDetay() + "<br><br>"
                         + "<b>Avantaj & Dezavantaj Analizi:</b> " + h.getAvantajDezavantaj()
@@ -254,11 +254,16 @@ public class HaberlerPaneli extends JPanel {
 
         JPanel alt = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         alt.setOpaque(false);
+        ButonTasarimi btnKaynak = new ButonTasarimi("İlgili Kaynağı Aç", TemaYoneticisi.basari());
+        btnKaynak.setToolTipText("Bu içerikle ilgili doğrulanmış kaynak sayfasını açar.");
+        btnKaynak.addActionListener(e -> webSayfasiniAc(h.getKaynakUrl(), h.getKaynakBilgisi()));
+        btnKaynak.setVisible(h.getKaynakUrl() != null && !h.getKaynakUrl().isBlank());
         ButonTasarimi btnWho = new ButonTasarimi("WHO'da Güncel Sağlık Haberleri", TemaYoneticisi.asistanVurgu());
         btnWho.setToolTipText("Dünya Sağlık Örgütü'nün resmî haber sayfasını tarayıcıda açar.");
         btnWho.addActionListener(e -> whoHaberleriniAc());
         ButonTasarimi btnKapat = new ButonTasarimi("Kapat", TemaYoneticisi.anaVurgu());
         btnKapat.addActionListener(e -> dialog.dispose());
+        if (btnKaynak.isVisible()) alt.add(btnKaynak);
         alt.add(btnWho);
         alt.add(btnKapat);
 
@@ -272,14 +277,18 @@ public class HaberlerPaneli extends JPanel {
     }
 
     private void whoHaberleriniAc() {
+        webSayfasiniAc("https://www.who.int/news-room/", "WHO haber odası");
+    }
+
+    private void webSayfasiniAc(String url, String sayfaAdi) {
         try {
             if (!Desktop.isDesktopSupported()) {
                 throw new UnsupportedOperationException("Bu cihazda varsayılan tarayıcı açılamıyor.");
             }
-            Desktop.getDesktop().browse(new URI("https://www.who.int/news-room/"));
+            Desktop.getDesktop().browse(new URI(url));
         } catch (Exception ex) {
             javax.swing.JOptionPane.showMessageDialog(this,
-                    "Dünya Sağlık Örgütü sayfası açılamadı. İnternet bağlantınızı ve varsayılan tarayıcı ayarınızı kontrol edin.\n" + ex.getMessage(),
+                    sayfaAdi + " açılamadı. İnternet bağlantınızı ve varsayılan tarayıcı ayarınızı kontrol edin.\n" + ex.getMessage(),
                     "Bağlantı açılamadı", javax.swing.JOptionPane.WARNING_MESSAGE);
         }
     }

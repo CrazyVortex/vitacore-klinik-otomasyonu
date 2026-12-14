@@ -81,7 +81,9 @@ public class KlinikServisi {
                         + "Kardiyoloji ekiplerimiz, cihaz parametrelerinin düzenli kontrolü ve erken uyarı takibiyle komplikasyon riskini düşürmeye odaklanır.",
                 "Avantajlar: Yaşam kalitesinde artış, düzenli veri takibi ve hastaneye acil yatışların azalması. "
                         + "Dezavantajlar: Yüksek maliyet, düzenli pil/cihaz bakımı gereksinimi ve enfeksiyon/pıhtı riskine karşı sıkı takip zorunluluğu.",
-                "VitaCore demo içeriği; harici kaynak belirtilmedi", "Belirtilmedi"
+                "American Heart Association — Devices and Surgical Procedures to Treat Heart Failure",
+                "https://www.heart.org/en/health-topics/heart-failure/treatment-options-for-heart-failure/devices-and-surgical-procedures-to-treat-heart-failure",
+                "17.06.2025"
         ));
         haberler.add(new DuyuruHaber(
                 "Yeni Hedefe Yönelik İlaç Tedavisi: Etki ve Olası Yan Etkiler",
@@ -93,7 +95,9 @@ public class KlinikServisi {
                         + "Tedavi sürecinde düzenli kan/biyokimya kontrolleri ve hekim doz ayarlaması büyük önem taşır.",
                 "Avantajlar: Daha seçici etki mekanizması ve klasik tedavilere kıyasla daha hedefli klinik yanıt. "
                         + "Dezavantajlar: Kişiye göre değişen yan etkiler (bulantı, halsizlik, karaciğer/kan değerlerinde dalgalanma) ve düzenli laboratuvar takibi ihtiyacı.",
-                "VitaCore demo içeriği; harici kaynak belirtilmedi", "Belirtilmedi"
+                "National Cancer Institute — Targeted Therapy for Cancer",
+                "https://www.cancer.gov/about-cancer/treatment/types/targeted-therapies",
+                "31.05.2022"
         ));
         haberler.add(new DuyuruHaber(
                 "VitaCore'da Yeni Kardiyo-Metabolik Bölüm ve Sosyal Yardım Desteği",
@@ -105,7 +109,7 @@ public class KlinikServisi {
                         + "Ayrıca sosyal destek kriterlerini karşılayan başvurularda temel check-up ve tahlil danışmanlığı sağlanmaktadır.",
                 "Avantajlar: Tek merkezde çok yönlü değerlendirme, hızlı tahlil yönlendirmesi ve sosyal tarama desteği. "
                         + "Dezavantajlar: Randevu yoğunluğu dönemlerinde sıra bekleme süresi oluşabilmesi ve ön kayıt belgelerinin eksiksiz gerekmesi.",
-                "VitaCore demo duyurusu", "Belirtilmedi"
+                "VitaCore demo duyurusu (kurum içi içerik)", null, "Belirtilmedi"
         ));
     }
 

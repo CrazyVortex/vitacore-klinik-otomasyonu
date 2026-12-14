@@ -9,6 +9,7 @@ public class DuyuruHaber {
     private String detay;
     private String avantajDezavantaj;
     private String kaynakBilgisi;
+    private String kaynakUrl;
     private String sonGuncellemeTarihi;
 
     public DuyuruHaber(String baslik, String kategori, String tarih, String gorselDosyasi,
@@ -20,6 +21,13 @@ public class DuyuruHaber {
     public DuyuruHaber(String baslik, String kategori, String tarih, String gorselDosyasi,
                        String ozet, String detay, String avantajDezavantaj,
                        String kaynakBilgisi, String sonGuncellemeTarihi) {
+        this(baslik, kategori, tarih, gorselDosyasi, ozet, detay, avantajDezavantaj,
+                kaynakBilgisi, null, sonGuncellemeTarihi);
+    }
+
+    public DuyuruHaber(String baslik, String kategori, String tarih, String gorselDosyasi,
+                       String ozet, String detay, String avantajDezavantaj,
+                       String kaynakBilgisi, String kaynakUrl, String sonGuncellemeTarihi) {
         this.baslik = baslik;
         this.kategori = kategori;
         this.tarih = tarih;
@@ -28,6 +36,7 @@ public class DuyuruHaber {
         this.detay = detay;
         this.avantajDezavantaj = avantajDezavantaj;
         this.kaynakBilgisi = kaynakBilgisi;
+        this.kaynakUrl = kaynakUrl;
         this.sonGuncellemeTarihi = sonGuncellemeTarihi;
     }
 
@@ -39,5 +48,6 @@ public class DuyuruHaber {
     public String getDetay() { return detay; }
     public String getAvantajDezavantaj() { return avantajDezavantaj; }
     public String getKaynakBilgisi() { return kaynakBilgisi; }
+    public String getKaynakUrl() { return kaynakUrl; }
     public String getSonGuncellemeTarihi() { return sonGuncellemeTarihi; }
 }
