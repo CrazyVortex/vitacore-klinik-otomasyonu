@@ -644,12 +644,21 @@ public final class YorumlarPaneli extends JPanel {
         sol.add(lblBaslik, BorderLayout.NORTH);
         sol.add(lblAltBilgi, BorderLayout.CENTER);
 
-        JPanel sagSirala = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        sagSirala.setOpaque(false);
-
+        JPanel ortalamaSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 2));
+        ortalamaSatiri.setOpaque(false);
         lblOrtalamaPuan.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblOrtalamaPuan.setForeground(TemaYoneticisi.durumAltinMetin());
-        sagSirala.add(lblOrtalamaPuan);
+        lblOrtalamaPuan.setOpaque(true);
+        lblOrtalamaPuan.setBackground(TemaYoneticisi.panelAmber());
+        lblOrtalamaPuan.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(RENK_YILDIZ, 1, true),
+                new EmptyBorder(3, 8, 3, 8)
+        ));
+        ortalamaSatiri.add(lblOrtalamaPuan);
+        sol.add(ortalamaSatiri, BorderLayout.SOUTH);
+
+        JPanel sagSirala = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        sagSirala.setOpaque(false);
 
         cmbYildizFiltresi.setPreferredSize(new Dimension(112, 30));
         cmbYildizFiltresi.addActionListener(e -> yorumListesiniGuncelle());
@@ -1167,7 +1176,10 @@ public final class YorumlarPaneli extends JPanel {
         ButonTasarimi btnSil = new ButonTasarimi("Sil", RENK_IPTAL);
         btnSil.setFont(new Font("Segoe UI", Font.BOLD, 10));
         btnSil.setBorder(new EmptyBorder(3, 7, 3, 7));
-        btnSil.setPreferredSize(new Dimension(48, 26));
+        btnSil.setText("Sil");
+        btnSil.setHorizontalAlignment(SwingConstants.CENTER);
+        btnSil.setPreferredSize(new Dimension(58, 28));
+        btnSil.setMinimumSize(new Dimension(58, 28));
         btnSil.setToolTipText("Yorumu sil");
         btnSil.addActionListener(e -> yorumSil(y));
 
@@ -1331,6 +1343,7 @@ public final class YorumlarPaneli extends JPanel {
         lblBaslik.setForeground(metin);
         lblAltBilgi.setForeground(ikincil);
         lblOrtalamaPuan.setForeground(TemaYoneticisi.durumAltinMetin());
+        lblOrtalamaPuan.setBackground(TemaYoneticisi.panelAmber());
         lblPuanDagilimiBaslik.setForeground(metin);
         lblSiralaEtiket.setForeground(metin);
 
