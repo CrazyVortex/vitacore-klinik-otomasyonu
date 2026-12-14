@@ -109,6 +109,51 @@ public final class VeriDeposu {
         }
     }
 
+    public static synchronized void ayarKaydet(String anahtar, String deger) {
+        if (anahtar == null || anahtar.isBlank()) return;
+        veriGetir();
+        try {
+            Files.createDirectories(KLASOR);
+            try (Connection baglanti = baglantiAc()) {
+                tabloyuHazirla(baglanti);
+                try (PreparedStatement ifade = baglanti.prepareStatement(
+                        "INSERT INTO app_text_state(key, value) VALUES(?, ?) "
+                                + "ON CONFLICT(key) DO UPDATE SET value=excluded.value")) {
+                    ifade.setString(1, anahtar);
+                    ifade.setString(2, deger == null ? "" : deger);
+                    ifade.executeUpdate();
+                }
+            }
+            if (Files.exists(DOSYA)) {
+                Files.copy(DOSYA, YEDEK, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (SQLException | IOException ex) {
+            throw new IllegalStateException("VitaCore ayarı kaydedilemedi: " + ex.getMessage(), ex);
+        }
+    }
+
+    public static synchronized String ayarGetir(String anahtar, String varsayilan) {
+        if (anahtar == null || anahtar.isBlank()) return varsayilan;
+        veriGetir();
+        try {
+            if (!Files.exists(DOSYA)) return varsayilan;
+            try (Connection baglanti = baglantiAc()) {
+                tabloyuHazirla(baglanti);
+                try (PreparedStatement ifade = baglanti.prepareStatement(
+                        "SELECT value FROM app_text_state WHERE key=?")) {
+                    ifade.setString(1, anahtar);
+                    try (ResultSet sonuc = ifade.executeQuery()) {
+                        if (sonuc.next()) {
+                            return sonuc.getString("value");
+                        }
+                    }
+                }
+            }
+        } catch (SQLException ignored) {
+        }
+        return varsayilan;
+    }
+
     private static UygulamaVerisi veritabanindanOku() throws SQLException, IOException, ClassNotFoundException {
         try (Connection baglanti = baglantiAc()) {
             tabloyuHazirla(baglanti);
@@ -143,6 +188,7 @@ public final class VeriDeposu {
         try (Statement ifade = baglanti.createStatement()) {
             ifade.execute("CREATE TABLE IF NOT EXISTS app_meta (id INTEGER PRIMARY KEY CHECK(id=1), schema_version INTEGER NOT NULL)");
             ifade.execute("CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value INTEGER NOT NULL)");
+            ifade.execute("CREATE TABLE IF NOT EXISTS app_text_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
             ifade.execute("CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, sort_order INTEGER NOT NULL, payload BLOB NOT NULL)");
             ifade.execute("CREATE TABLE IF NOT EXISTS appointments (appointment_no TEXT PRIMARY KEY, sort_order INTEGER NOT NULL, payload BLOB NOT NULL)");
             ifade.execute("CREATE TABLE IF NOT EXISTS messages (record_no INTEGER PRIMARY KEY, sort_order INTEGER NOT NULL, payload BLOB NOT NULL)");

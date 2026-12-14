@@ -27,10 +27,12 @@ VitaCore Klinik, Java Swing kullanılarak geliştirilmiş masaüstü tabanlı bi
 
 ### Diğer uygulama panelleri
 
-- Ana ekran sağlık özetleri: VKİ, su takibi, hava durumu önerileri ve tahlil özeti.
+- Ana ekran sağlık özetleri: VKİ, su takibi, hava durumu önerileri ve tahlil özeti. Boy, kilo, VKİ, su takibi ve hava durumu tercihi kullanıcı adına göre yerel veritabanında saklanır.
 - Doktorlar, haberler, iletişim ve sık sorulan sorular panelleri.
 - Yönetici için tarih aralığına göre raporlama, doktor yoğunluğu ve randevu durumu özetleri.
 - Kimlik bilgilerini içermeyen CSV raporu ve veri yedekleme.
+- Yorum ekleme, düzenleme ve silme; yıldız puanına göre filtreleme, sıralama ve açılır yıldız dağılımı.
+- Yorum metinleri kartlarda tam görünür; sticker'lar ile iletişim galerisindeki fotoğraflar ayrı pencerede açılır. Küçük görseller özgün boyutlarında, büyük görseller pencereye orantılı biçimde sığdırılarak gösterilir.
 
 ## Görsel tasarım güncellemesi
 

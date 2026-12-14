@@ -11,6 +11,7 @@ import bilesenler.GorselYukleyici;
 import model.Kullanici;
 import servis.KlinikServisi;
 import servis.RandevuServisi;
+import servis.VeriDeposu;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -209,8 +210,57 @@ public class AnaPanel extends JFrame {
         anaZemin.add(sagAlan, BorderLayout.CENTER);
 
         setContentPane(anaZemin);
+        saglikVerileriniYukle();
         temaUygula();
         guncelleEkranVerileri();
+    }
+
+    private String anahtarOncesi() {
+        String kadi = (aktifKullanici != null && aktifKullanici.getKullaniciAdi() != null && !aktifKullanici.getKullaniciAdi().isBlank())
+                ? aktifKullanici.getKullaniciAdi().trim().toLowerCase(Locale.ROOT)
+                : "varsayilan";
+        return "anapanel_" + kadi + "_";
+    }
+
+    private void saglikVerileriniYukle() {
+        String p = anahtarOncesi();
+        try {
+            boyCm = Double.parseDouble(VeriDeposu.ayarGetir(p + "boy_cm", "165.0").replace(',', '.'));
+        } catch (NumberFormatException ignored) {
+            boyCm = 165.0;
+        }
+        try {
+            kiloKg = Double.parseDouble(VeriDeposu.ayarGetir(p + "kilo_kg", "58.0").replace(',', '.'));
+        } catch (NumberFormatException ignored) {
+            kiloKg = 58.0;
+        }
+        vkiDeger = hesaplaVki(boyCm, kiloKg);
+
+        try {
+            double kayitliSu = Double.parseDouble(VeriDeposu.ayarGetir(p + "su_litre", "1.0").replace(',', '.'));
+            icilenSuLitre = Math.max(0.0, Math.min(MAX_MATARA_LITRE, Math.round(kayitliSu * 100.0) / 100.0));
+        } catch (NumberFormatException ignored) {
+            icilenSuLitre = 1.0;
+        }
+
+        ikiLitreBildirimiGosterildi = icilenSuLitre >= hedefSuLitre - 1e-6;
+
+        String kayitliHava = VeriDeposu.ayarGetir(p + "hava", HAVA_SECENEKLERI[0][0]);
+        if (cmbHava != null) {
+            cmbHava.setSelectedItem(kayitliHava);
+        }
+        havaSec(kayitliHava);
+    }
+
+    private void saglikVerileriniKaydet() {
+        String p = anahtarOncesi();
+        VeriDeposu.ayarKaydet(p + "boy_cm", String.format(Locale.US, "%.1f", boyCm));
+        VeriDeposu.ayarKaydet(p + "kilo_kg", String.format(Locale.US, "%.1f", kiloKg));
+        VeriDeposu.ayarKaydet(p + "vki", String.format(Locale.US, "%.1f", vkiDeger));
+        VeriDeposu.ayarKaydet(p + "su_litre", String.format(Locale.US, "%.2f", icilenSuLitre));
+        if (cmbHava != null && cmbHava.getSelectedItem() != null) {
+            VeriDeposu.ayarKaydet(p + "hava", cmbHava.getSelectedItem().toString());
+        }
     }
 
     private boolean yoneticiMi() {
@@ -315,23 +365,14 @@ public class AnaPanel extends JFrame {
         });
 
         butonlar.add(btnAnaEkran);
-
         butonlar.add(btnRandevu);
-
         butonlar.add(btnAkilliAsistan);
-
         butonlar.add(btnRaporlar);
-
         butonlar.add(btnIslemGecmisi);
-
         butonlar.add(btnDoktorlar);
-
         butonlar.add(btnYorumlar);
-
         butonlar.add(btnHaberler);
-
         butonlar.add(btnSikSorulanlar);
-
         butonlar.add(btnIletisim);
 
         if (yoneticiMi()) {
@@ -538,7 +579,10 @@ public class AnaPanel extends JFrame {
         cmbHava = new JComboBox<>(havaAdlari);
         cmbHava.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         cmbHava.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        cmbHava.addActionListener(e -> havaSec((String) cmbHava.getSelectedItem()));
+        cmbHava.addActionListener(e -> {
+            havaSec((String) cmbHava.getSelectedItem());
+            saglikVerileriniKaydet();
+        });
 
         JPanel havaSecimSatiri = new JPanel(new BorderLayout(8, 0));
         havaSecimSatiri.setOpaque(false);
@@ -991,6 +1035,29 @@ public class AnaPanel extends JFrame {
                         + "<b>Matara Ölçeği:</b> 0.00 – 3.00 L"
                         + "</div></html>"
         );
+
+        int azSayisi = 0;
+        int fazlaSayisi = 0;
+        int normalSayisi = 0;
+        for (Object[] t : ornekTahlilVerileri()) {
+            double d = (double) t[1];
+            double min = (double) t[2];
+            double max = (double) t[3];
+            if (d < min) azSayisi++;
+            else if (d > max) fazlaSayisi++;
+            else normalSayisi++;
+        }
+
+        lblTahlilAciklama.setText(
+                "<html><div style='line-height:1.4'>"
+                        + "<b>Güncel Tahlil Özeti:</b> " + normalSayisi + " Normal, "
+                        + azSayisi + " Az (HGB, Vitamin D), "
+                        + fazlaSayisi + " Fazla (LDL Kolesterol) • "
+                        + "Detaylı grafik ve öneriler için <b>Tahlil Panelini Aç</b> butonuna tıklayınız."
+                        + "</div></html>"
+        );
+
+        saglikVerileriniKaydet();
     }
 
     private double hesaplaVki(double boy, double kilo) {
@@ -1030,7 +1097,6 @@ public class AnaPanel extends JFrame {
         Color ikincil = TemaYoneticisi.ikincilMetin();
         Color vurgu = TemaYoneticisi.isKaranlikMod() ? new Color(125, 211, 252) : TemaYoneticisi.anaVurgu();
 
-        // Ana ekran kartlarının yüzeyleri, mevcut düzeni değiştirmeden tema ile birlikte güncellenir.
         if (kartGelis != null) kartGelis.setOzelArkaPlanRengi(TemaYoneticisi.panelMavi());
         if (kartBoyKilo != null) kartBoyKilo.setOzelArkaPlanRengi(TemaYoneticisi.panelLavanta());
         if (kartVkiUst != null) kartVkiUst.setOzelArkaPlanRengi(TemaYoneticisi.panelNane());

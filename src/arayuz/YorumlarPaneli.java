@@ -4,6 +4,7 @@ import Tasarimlar.ButonTasarimi;
 import Tasarimlar.KartPanelTasarimi;
 import Tasarimlar.MetinKutusuTasarimi;
 import Tasarimlar.TemaYoneticisi;
+import bilesenler.AcilirBildirim;
 import model.Kullanici;
 import model.UygulamaVerisi;
 import servis.VeriDeposu;
@@ -26,6 +27,8 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -37,14 +40,21 @@ import java.awt.Font;
 import java.awt.Frame;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Polygon;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.font.FontRenderContext;
+import java.awt.font.LineBreakMeasurer;
+import java.awt.font.TextAttribute;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -54,6 +64,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.text.AttributedString;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -90,9 +101,9 @@ public final class YorumlarPaneli extends JPanel {
             return gorseliOlcekle(kaynakDosya, maxW, 174);
         }
 
-        ImageIcon buyukPencereIkonu(int maxGenislik, int maxYukseklik) {
+        ImageIcon panelIkonu(int maxGenislik, int maxYukseklik) {
             if (!gorselMi || kaynakDosya == null) return null;
-            return gorseliOlcekle(kaynakDosya, maxGenislik, maxYukseklik);
+            return gorseliEkranaSigdir(kaynakDosya, maxGenislik, maxYukseklik);
         }
 
         ImageIcon seciciIkonu() {
@@ -158,6 +169,9 @@ public final class YorumlarPaneli extends JPanel {
     );
     private final JLabel lblOrtalamaPuan = new JLabel("Ortalama: -");
     private final JLabel lblPuanDagilimiBaslik = new JLabel("Yıldız Dağılımı");
+    private final ButonTasarimi btnPuanDagilimi =
+            new ButonTasarimi("Puan Dağılımını Göster", TemaYoneticisi.anaVurgu());
+    private KartPanelTasarimi puanDagilimiKarti;
     private final Map<Integer, JLabel> puanDagilimiEtiketleri = new HashMap<>();
     private final Map<Integer, JLabel> puanDagilimiSayilari = new HashMap<>();
     private final Map<Integer, JProgressBar> puanDagilimiCubuklari = new HashMap<>();
@@ -189,7 +203,20 @@ public final class YorumlarPaneli extends JPanel {
     private final JButton btnStickerIptal = new JButton("✕");
     private final JLabel lblStickerOnizleme = new JLabel();
     private final JLabel lblYorumEtiket = new JLabel("Yorum:");
-    private final MetinKutusuTasarimi txtYorum = new MetinKutusuTasarimi("Deneyiminizi kısaca yazın...");
+    private final JTextArea txtYorum = new JTextArea(2, 24) {
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (getText().isEmpty()) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setColor(TemaYoneticisi.placeholderRenk());
+                g2.setFont(getFont());
+                int y = getInsets().top + getFontMetrics(getFont()).getAscent();
+                g2.drawString("Deneyiminizi kısaca yazın...", getInsets().left + 2, y);
+                g2.dispose();
+            }
+        }
+    };
     private final ButonTasarimi btnEkle = new ButonTasarimi("Yorum Ekle", TemaYoneticisi.basari());
     private final JButton btnDuzenlemeIptal = new JButton("Vazgeç");
 
@@ -291,12 +318,22 @@ public final class YorumlarPaneli extends JPanel {
     }
 
     private static ImageIcon gorseliOlcekle(File dosya, int maxGenislik, int maxYukseklik) {
+        return gorseliOlcekle(dosya, maxGenislik, maxYukseklik, true);
+    }
+
+    private static ImageIcon gorseliEkranaSigdir(File dosya, int maxGenislik, int maxYukseklik) {
+        return gorseliOlcekle(dosya, maxGenislik, maxYukseklik, false);
+    }
+
+    private static ImageIcon gorseliOlcekle(File dosya, int maxGenislik, int maxYukseklik, boolean buyut) {
         try {
             BufferedImage ham = ImageIO.read(dosya);
             if (ham == null) return null;
             double oran = Math.min((double) maxGenislik / ham.getWidth(), (double) maxYukseklik / ham.getHeight());
-            int w = Math.max(28, (int) Math.round(ham.getWidth() * oran));
-            int h = Math.max(28, (int) Math.round(ham.getHeight() * oran));
+            if (!buyut) oran = Math.min(1.0, oran);
+            int minimumBoyut = buyut ? 28 : 1;
+            int w = Math.max(minimumBoyut, (int) Math.round(ham.getWidth() * oran));
+            int h = Math.max(minimumBoyut, (int) Math.round(ham.getHeight() * oran));
 
             BufferedImage net = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g2 = net.createGraphics();
@@ -317,9 +354,6 @@ public final class YorumlarPaneli extends JPanel {
         Frame sahip = (Frame) SwingUtilities.getWindowAncestor(this);
         JDialog pencere = new JDialog(sahip, sticker.baslik(), true);
         pencere.setLayout(new BorderLayout(6, 6));
-        pencere.setSize(new Dimension(1020, 740));
-        pencere.setMinimumSize(new Dimension(560, 420));
-        pencere.setLocationRelativeTo(this);
 
         JPanel icerik = new JPanel(new BorderLayout(6, 6));
         icerik.setBorder(new EmptyBorder(8, 10, 8, 10));
@@ -339,33 +373,44 @@ public final class YorumlarPaneli extends JPanel {
         altPanel.setOpaque(false);
         altPanel.add(btnKapat);
 
-        icerik.add(lblBuyuk, BorderLayout.CENTER);
+        Rectangle ekranSinirlari = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int goruntuGenisligi = 1020;
+        int goruntuYuksekligi = 740;
+        if (sticker.gorselMi() && sticker.kaynakDosya() != null) {
+            ImageIcon orijinal = sticker.panelIkonu(
+                    Math.max(1, ekranSinirlari.width - 60),
+                    Math.max(1, ekranSinirlari.height - 120)
+            );
+            if (orijinal == null || orijinal.getIconWidth() <= 0 || orijinal.getIconHeight() <= 0) {
+                AcilirBildirim.goster(this, "Sticker Açılmadı",
+                        "Görsel dosyası okunamadı.", AcilirBildirim.Tur.HATA);
+                return;
+            }
+            lblBuyuk.setIcon(orijinal);
+            goruntuGenisligi = orijinal.getIconWidth();
+            goruntuYuksekligi = orijinal.getIconHeight();
+        } else {
+            lblBuyuk.setText(
+                    "<html><center><span style='font-size:64px;font-weight:bold;color:"
+                            + renkHex(RENK_STICKER_CERCEVE) + "'>" + html(sticker.ifadeMetni())
+                            + "</span><br><span style='font-size:20px;color:"
+                            + renkHex(TemaYoneticisi.birincilMetin()) + "'>" + html(sticker.baslik())
+                            + "</span></center></html>"
+            );
+        }
+
+        JScrollPane gorselKaydirma = new JScrollPane(lblBuyuk);
+        gorselKaydirma.setBorder(null);
+        icerik.add(gorselKaydirma, BorderLayout.CENTER);
         icerik.add(altPanel, BorderLayout.SOUTH);
 
-        Runnable buyukGorseliGuncelle = () -> {
-            int gen = Math.max(260, lblBuyuk.getWidth() - 8);
-            int yuk = Math.max(200, lblBuyuk.getHeight() - 8);
-            if (sticker.gorselMi() && sticker.kaynakDosya() != null) {
-                lblBuyuk.setIcon(sticker.buyukPencereIkonu(gen, yuk));
-            } else {
-                lblBuyuk.setText(
-                        "<html><center><span style='font-size:64px;font-weight:bold;color:"
-                                + renkHex(RENK_STICKER_CERCEVE) + "'>" + html(sticker.ifadeMetni())
-                                + "</span><br><span style='font-size:20px;color:"
-                                + renkHex(TemaYoneticisi.birincilMetin()) + "'>" + html(sticker.baslik())
-                                + "</span></center></html>"
-                );
-            }
-        };
-
-        lblBuyuk.addComponentListener(new ComponentAdapter() {
-            @Override
-            public void componentResized(ComponentEvent e) {
-                buyukGorseliGuncelle.run();
-            }
-        });
-
         pencere.add(icerik, BorderLayout.CENTER);
+        int genislik = Math.min(ekranSinirlari.width, Math.max(560, goruntuGenisligi + 40));
+        int yukseklik = Math.min(ekranSinirlari.height, Math.max(420, goruntuYuksekligi + 100));
+        pencere.setMinimumSize(new Dimension(Math.min(560, ekranSinirlari.width),
+                Math.min(420, ekranSinirlari.height)));
+        pencere.setSize(genislik, yukseklik);
+        pencere.setLocationRelativeTo(this);
         pencere.setVisible(true);
     }
 
@@ -442,6 +487,8 @@ public final class YorumlarPaneli extends JPanel {
             kutuBtn.setPreferredSize(new Dimension(84, 58));
             kutuBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             kutuBtn.setFocusPainted(false);
+            kutuBtn.setOpaque(true);
+            kutuBtn.setContentAreaFilled(true);
             kutuBtn.setToolTipText(s.baslik());
 
             if (s.gorselMi()) {
@@ -464,6 +511,9 @@ public final class YorumlarPaneli extends JPanel {
                 cmbSticker.setSelectedIndex(hedefIndex);
                 stickerOnizlemeyiGuncelle(cmbSticker.getItemAt(hedefIndex));
                 yataySeciciVurgusunuGuncelle();
+                if (s.gorselMi()) {
+                    stickerBuyukPencereAc(s);
+                }
             });
 
             yataySeciciPanel.add(kutuBtn);
@@ -479,9 +529,12 @@ public final class YorumlarPaneli extends JPanel {
         for (Component c : yataySeciciPanel.getComponents()) {
             if (c instanceof JButton btn) {
                 Object prop = btn.getClientProperty("stickerIndex");
-                boolean secili = prop instanceof Integer idx && idx == seciliIndex;
-                btn.setBackground(TemaYoneticisi.inputArkaPlan());
-                btn.setForeground(TemaYoneticisi.birincilMetin());
+                int idx = prop instanceof Integer index ? index : -1;
+                boolean secili = idx == seciliIndex;
+                boolean emoji = idx >= 0 && idx < stickerSecenekleri.size()
+                        && !stickerSecenekleri.get(idx).gorselMi();
+                btn.setBackground(emoji ? TemaYoneticisi.panelLavanta() : TemaYoneticisi.inputArkaPlan());
+                btn.setForeground(emoji ? TemaYoneticisi.morVurgu() : TemaYoneticisi.birincilMetin());
                 btn.setBorder(BorderFactory.createCompoundBorder(
                         new LineBorder(secili ? RENK_MEMNUN : RENK_STICKER_CERCEVE, secili ? 2 : 1, true),
                         new EmptyBorder(2, 3, 2, 3)
@@ -494,6 +547,9 @@ public final class YorumlarPaneli extends JPanel {
         if (s == null || s.bosMu()) {
             lblStickerOnizleme.setIcon(null);
             lblStickerOnizleme.setText("Seçim yok");
+            lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
+            lblStickerOnizleme.setToolTipText(null);
+            lblStickerOnizleme.setOpaque(false);
             btnStickerIptal.setVisible(false);
             return;
         }
@@ -501,9 +557,16 @@ public final class YorumlarPaneli extends JPanel {
         if (s.gorselMi()) {
             lblStickerOnizleme.setIcon(s.onizlemeIkonu());
             lblStickerOnizleme.setText(" " + s.baslik());
+            lblStickerOnizleme.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            lblStickerOnizleme.setToolTipText("Tam boyutta görüntülemek için tıklayın");
+            lblStickerOnizleme.setOpaque(false);
         } else {
             lblStickerOnizleme.setIcon(null);
             lblStickerOnizleme.setText("[" + s.ifadeMetni() + "] " + s.baslik());
+            lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
+            lblStickerOnizleme.setToolTipText(null);
+            lblStickerOnizleme.setBackground(TemaYoneticisi.panelLavanta());
+            lblStickerOnizleme.setOpaque(true);
         }
     }
 
@@ -609,7 +672,7 @@ public final class YorumlarPaneli extends JPanel {
         sayfaKapsayici.setOpaque(false);
 
         sayfaKapsayici.add(formPaneliniOlustur());
-        sayfaKapsayici.add(puanDagilimiPaneliniOlustur());
+        sayfaKapsayici.add(puanDagilimiBolumunuOlustur());
 
         yorumIzgaraPanel.setLayout(new GridLayout(0, sonSutunSayisi, 10, 10));
         yorumIzgaraPanel.setBorder(new EmptyBorder(6, 10, 10, 10));
@@ -633,11 +696,36 @@ public final class YorumlarPaneli extends JPanel {
         return anaKaydirmaPaneli;
     }
 
+    private Component puanDagilimiBolumunuOlustur() {
+        JPanel bolum = new JPanel();
+        bolum.setLayout(new BoxLayout(bolum, BoxLayout.Y_AXIS));
+        bolum.setOpaque(false);
+        bolum.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JPanel dugmeSatiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 4));
+        dugmeSatiri.setOpaque(false);
+        btnPuanDagilimi.addActionListener(e -> {
+            boolean goster = !puanDagilimiKarti.isVisible();
+            puanDagilimiKarti.setVisible(goster);
+            btnPuanDagilimi.setText(goster
+                    ? "Puan Dağılımını Gizle"
+                    : "Puan Dağılımını Göster");
+            bolum.revalidate();
+            bolum.repaint();
+        });
+        dugmeSatiri.add(btnPuanDagilimi);
+        bolum.add(dugmeSatiri);
+        bolum.add(puanDagilimiPaneliniOlustur());
+        return bolum;
+    }
+
     private Component puanDagilimiPaneliniOlustur() {
         KartPanelTasarimi kart = new KartPanelTasarimi(new BorderLayout(8, 6));
         kart.setBorder(new EmptyBorder(10, 14, 10, 14));
         kart.setMaximumSize(new Dimension(Integer.MAX_VALUE, 158));
         kart.setAlignmentX(Component.LEFT_ALIGNMENT);
+        kart.setVisible(false);
+        puanDagilimiKarti = kart;
 
         lblPuanDagilimiBaslik.setFont(new Font("Segoe UI", Font.BOLD, 13));
         kart.add(lblPuanDagilimiBaslik, BorderLayout.NORTH);
@@ -744,6 +832,15 @@ public final class YorumlarPaneli extends JPanel {
         lblStickerOnizleme.setFont(new Font("Segoe UI", Font.BOLD, 11));
         lblStickerOnizleme.setHorizontalAlignment(SwingConstants.CENTER);
         lblStickerOnizleme.setPreferredSize(new Dimension(160, 44));
+        lblStickerOnizleme.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                StickerSecenegi secili = (StickerSecenegi) cmbSticker.getSelectedItem();
+                if (SwingUtilities.isLeftMouseButton(e) && secili != null && secili.gorselMi()) {
+                    stickerBuyukPencereAc(secili);
+                }
+            }
+        });
         lblStickerOnizleme.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(RENK_STICKER_CERCEVE, 1, true),
                 new EmptyBorder(2, 6, 2, 6)
@@ -771,7 +868,32 @@ public final class YorumlarPaneli extends JPanel {
         grid.add(lblYorumEtiket, gbc);
 
         gbc.gridx = 1; gbc.gridwidth = 4; gbc.weightx = 0.72;
-        txtYorum.setPreferredSize(new Dimension(220, 30));
+        txtYorum.setLineWrap(true);
+        txtYorum.setWrapStyleWord(true);
+        txtYorum.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtYorum.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                yorumAlaniSatirlariniAyarla();
+            }
+        });
+        txtYorum.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { yorumAlaniSatirlariniAyarla(); }
+            @Override public void removeUpdate(DocumentEvent e) { yorumAlaniSatirlariniAyarla(); }
+            @Override public void changedUpdate(DocumentEvent e) { yorumAlaniSatirlariniAyarla(); }
+        });
+        txtYorum.setToolTipText("Deneyiminizi kısaca yazın...");
+        txtYorum.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                yorumAlaniKenarliginiGuncelle();
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                yorumAlaniKenarliginiGuncelle();
+            }
+        });
         grid.add(txtYorum, gbc);
 
         gbc.gridx = 5; gbc.gridwidth = 2; gbc.weightx = 0.18;
@@ -799,7 +921,7 @@ public final class YorumlarPaneli extends JPanel {
         cmbYildiz.setSelectedItem(yorum.yildiz);
         cmbMemnuniyet.setSelectedItem(yorum.memnuniyet);
         txtYorum.setText(yorum.yorumMetni);
-        txtYorum.temaUygula();
+        txtYorum.repaint();
 
         if (yorum.sticker != null) {
             int hedef = stickerSecenekleri.indexOf(yorum.sticker);
@@ -824,7 +946,7 @@ public final class YorumlarPaneli extends JPanel {
         btnEkle.setText("Yorum Ekle");
         btnDuzenlemeIptal.setVisible(false);
         txtYorum.setText("");
-        txtYorum.temaUygula();
+        txtYorum.repaint();
         stickerSeciminiTemizle();
     }
 
@@ -896,7 +1018,7 @@ public final class YorumlarPaneli extends JPanel {
                     LocalDateTime.now()
             ));
             txtYorum.setText("");
-            txtYorum.temaUygula();
+            txtYorum.repaint();
             stickerSeciminiTemizle();
         }
 
@@ -1014,7 +1136,7 @@ public final class YorumlarPaneli extends JPanel {
 
         boolean stickerVar = y.sticker != null && !y.sticker.bosMu();
         boolean gorselSticker = stickerVar && y.sticker.gorselMi();
-        int kutuYukseklik = gorselSticker ? 338 : (stickerVar ? 282 : 182);
+        int temelKutuYuksekligi = gorselSticker ? 338 : (stickerVar ? 282 : 182);
 
         KartPanelTasarimi kutu = new KartPanelTasarimi(new BorderLayout(0, 6));
         kutu.setBorder(BorderFactory.createCompoundBorder(
@@ -1022,7 +1144,6 @@ public final class YorumlarPaneli extends JPanel {
                 new EmptyBorder(10, 12, 10, 12)
         ));
         kutu.setOzelKenarlikRengi(durumRenk);
-        kutu.setPreferredSize(new Dimension(kutuGenislik, kutuYukseklik));
 
         JPanel ustBilgi = new JPanel(new BorderLayout(4, 3));
         ustBilgi.setOpaque(false);
@@ -1037,22 +1158,17 @@ public final class YorumlarPaneli extends JPanel {
         JPanel islemButonlari = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         islemButonlari.setOpaque(false);
 
-        JButton btnGuncelle = new JButton("Düzenle");
+        ButonTasarimi btnGuncelle = new ButonTasarimi("Düzenle", RENK_GUNCELLE);
         btnGuncelle.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        btnGuncelle.setBackground(RENK_GUNCELLE);
-        btnGuncelle.setForeground(Color.WHITE);
-        btnGuncelle.setFocusPainted(false);
-        btnGuncelle.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnGuncelle.setMargin(new Insets(2, 6, 2, 6));
+        btnGuncelle.setBorder(new EmptyBorder(3, 7, 3, 7));
+        btnGuncelle.setPreferredSize(new Dimension(76, 26));
         btnGuncelle.addActionListener(e -> duzenlemeyeBasla(y));
 
-        JButton btnSil = new JButton("Sil");
+        ButonTasarimi btnSil = new ButonTasarimi("Sil", RENK_IPTAL);
         btnSil.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        btnSil.setBackground(RENK_IPTAL);
-        btnSil.setForeground(Color.WHITE);
-        btnSil.setFocusPainted(false);
-        btnSil.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnSil.setMargin(new Insets(2, 6, 2, 6));
+        btnSil.setBorder(new EmptyBorder(3, 7, 3, 7));
+        btnSil.setPreferredSize(new Dimension(48, 26));
+        btnSil.setToolTipText("Yorumu sil");
         btnSil.addActionListener(e -> yorumSil(y));
 
         islemButonlari.add(btnGuncelle);
@@ -1088,6 +1204,11 @@ public final class YorumlarPaneli extends JPanel {
         txtYorumMetni.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         txtYorumMetni.setForeground(TemaYoneticisi.birincilMetin());
         txtYorumMetni.setBorder(new EmptyBorder(2, 0, 2, 0));
+        int yorumSatirlari = yorumSatirSayisi(y.yorumMetni, txtYorumMetni.getFont(),
+                Math.max(100, kutuGenislik - 54));
+        int yorumYuksekligi = yorumSatirlari * txtYorumMetni.getFontMetrics(txtYorumMetni.getFont()).getHeight() + 4;
+        int ekYukseklik = Math.max(0, yorumYuksekligi - 82);
+        kutu.setPreferredSize(new Dimension(kutuGenislik, temelKutuYuksekligi + ekYukseklik));
 
         kutu.add(ustBilgi, BorderLayout.NORTH);
         kutu.add(txtYorumMetni, BorderLayout.CENTER);
@@ -1099,6 +1220,10 @@ public final class YorumlarPaneli extends JPanel {
             lblBuyukStickerKutu.setVerticalAlignment(SwingConstants.CENTER);
             lblBuyukStickerKutu.setToolTipText(y.sticker.baslik() + " — Büyütmek için tıkla");
             lblBuyukStickerKutu.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            lblBuyukStickerKutu.setOpaque(!gorselSticker);
+            if (!gorselSticker) {
+                lblBuyukStickerKutu.setBackground(TemaYoneticisi.panelLavanta());
+            }
             lblBuyukStickerKutu.setBorder(BorderFactory.createCompoundBorder(
                     new LineBorder(RENK_STICKER_CERCEVE, 2, true),
                     new EmptyBorder(6, 8, 6, 8)
@@ -1132,6 +1257,27 @@ public final class YorumlarPaneli extends JPanel {
         }
 
         return kutu;
+    }
+
+    private static int yorumSatirSayisi(String metin, Font font, int satirGenisligi) {
+        if (metin == null || metin.isEmpty()) return 1;
+
+        FontRenderContext baglam = new FontRenderContext(null, true, true);
+        int toplamSatir = 0;
+        for (String paragraf : metin.split("\\R", -1)) {
+            if (paragraf.isEmpty()) {
+                toplamSatir++;
+                continue;
+            }
+            AttributedString bicimliMetin = new AttributedString(paragraf);
+            bicimliMetin.addAttribute(TextAttribute.FONT, font);
+            LineBreakMeasurer olcer = new LineBreakMeasurer(bicimliMetin.getIterator(), baglam);
+            while (olcer.getPosition() < paragraf.length()) {
+                olcer.nextLayout(satirGenisligi);
+                toplamSatir++;
+            }
+        }
+        return Math.max(1, toplamSatir);
     }
 
     private JPanel yildizCubuguOlustur(int puan) {
@@ -1203,7 +1349,7 @@ public final class YorumlarPaneli extends JPanel {
         lblStickerOnizleme.setForeground(metin);
 
         txtAd.temaUygula();
-        txtYorum.temaUygula();
+        yorumAlaniTemasiUygula();
 
         cmbYildiz.setBackground(TemaYoneticisi.inputArkaPlan());
         cmbYildiz.setForeground(metin);
@@ -1218,12 +1364,46 @@ public final class YorumlarPaneli extends JPanel {
         btnDuzenlemeIptal.setBackground(TemaYoneticisi.inputArkaPlan());
         btnDuzenlemeIptal.setForeground(metin);
 
+        stickerOnizlemeyiGuncelle((StickerSecenegi) cmbSticker.getSelectedItem());
         ortalamaPuaniGuncelle();
         yataySeciciKutulariniOlustur();
         yorumListesiniGuncelle();
         btnStickerEkle.repaint();
         btnEkle.repaint();
         repaint();
+    }
+
+    private void yorumAlaniTemasiUygula() {
+        txtYorum.setBackground(TemaYoneticisi.inputArkaPlan());
+        txtYorum.setForeground(TemaYoneticisi.birincilMetin());
+        txtYorum.setCaretColor(TemaYoneticisi.birincilMetin());
+        yorumAlaniKenarliginiGuncelle();
+        txtYorum.repaint();
+    }
+
+    private void yorumAlaniKenarliginiGuncelle() {
+        Color kenarlik = txtYorum.isFocusOwner()
+                ? TemaYoneticisi.anaVurgu() : TemaYoneticisi.kartKenarlik();
+        txtYorum.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(kenarlik, txtYorum.isFocusOwner() ? 2 : 1, true),
+                new EmptyBorder(6, 9, 6, 9)
+        ));
+    }
+
+    private void yorumAlaniSatirlariniAyarla() {
+        int genislik = txtYorum.getWidth() - txtYorum.getInsets().left - txtYorum.getInsets().right;
+        if (genislik <= 0) {
+            genislik = txtYorum.getColumns() * txtYorum.getFontMetrics(txtYorum.getFont()).charWidth('m');
+        }
+        int satirSayisi = Math.max(2, yorumSatirSayisi(txtYorum.getText(), txtYorum.getFont(), genislik));
+        if (txtYorum.getRows() != satirSayisi) {
+            txtYorum.setRows(satirSayisi);
+            txtYorum.revalidate();
+            formKart.revalidate();
+            if (anaKaydirmaPaneli != null) {
+                anaKaydirmaPaneli.revalidate();
+            }
+        }
     }
 
     private static String renkHex(Color c) {

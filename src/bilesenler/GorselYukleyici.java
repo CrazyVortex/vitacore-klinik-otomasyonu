@@ -18,6 +18,27 @@ import java.util.Map;
 public class GorselYukleyici {
     private static final Map<String, BufferedImage> ONBELLEK = new LinkedHashMap<>();
 
+    public static ImageIcon ekranaSigdirIkonYukle(String dosyaAdi, int maxGenislik, int maxYukseklik) {
+        BufferedImage kaynak = orijinalGorselGetir(dosyaAdi);
+        if (kaynak == null) return null;
+
+        double oran = Math.min(1.0, Math.min(
+                (double) maxGenislik / kaynak.getWidth(),
+                (double) maxYukseklik / kaynak.getHeight()
+        ));
+        if (oran >= 1.0) return new ImageIcon(kaynak);
+
+        int genislik = Math.max(1, (int) Math.round(kaynak.getWidth() * oran));
+        int yukseklik = Math.max(1, (int) Math.round(kaynak.getHeight() * oran));
+        BufferedImage olcekli = new BufferedImage(genislik, yukseklik, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = olcekli.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g2.drawImage(kaynak, 0, 0, genislik, yukseklik, null);
+        g2.dispose();
+        return new ImageIcon(olcekli);
+    }
+
     public static ImageIcon ikonYukle(String dosyaAdi, int genislik, int yukseklik, String yedekMetin) {
         BufferedImage kaynak = orijinalGorselGetir(dosyaAdi);
         if (kaynak == null) {
