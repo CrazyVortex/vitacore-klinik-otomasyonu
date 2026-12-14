@@ -110,6 +110,7 @@ public class RandevuHastaPaneli extends JPanel {
     private ButonTasarimi btnMuayene;
     private ButonTasarimi btnYenidenPlanla;
     private JLabel lblPanelBaslik;
+    private String onerilenBrans;
 
     private final String[] kolonlar = {
             "No", "T.C. Maskeli", "Hasta (Maskeli)", "Yaş Grubu", "Alerji",
@@ -696,6 +697,10 @@ public class RandevuHastaPaneli extends JPanel {
             }
         });
         cmbBrans.degisiklikEkle(() -> cmbDoktor.setSecenekler(doktorSecenekleri(cmbBrans.getSeciliDeger())));
+        if (eskiRandevu == null && onerilenBrans != null) {
+            cmbBrans.setSeciliDeger(onerilenBrans);
+            cmbDoktor.setSecenekler(doktorSecenekleri(onerilenBrans));
+        }
 
         txtTc.temaUygula();
         txtTelefon.temaUygula();
@@ -1079,6 +1084,17 @@ public class RandevuHastaPaneli extends JPanel {
             return;
         }
         hastaKayitPenceresiAc(eskiRandevu);
+    }
+
+    public void onerilenBransiAyarla(String brans) {
+        if (brans == null) return;
+        for (String mevcut : BOLUMLER) {
+            if (mevcut.equalsIgnoreCase(brans)) {
+                onerilenBrans = mevcut;
+                if (cmbBransFiltre != null) cmbBransFiltre.setSeciliDeger(mevcut);
+                return;
+            }
+        }
     }
 
     public void temaUygula() {

@@ -66,6 +66,7 @@ public class AnaPanel extends JFrame {
 
     private JButton btnAnaEkran;
     private JButton btnRandevu;
+    private JButton btnAkilliAsistan;
     private JButton btnDoktorlar;
     private JButton btnHaberler;
     private JButton btnIletisim;
@@ -85,6 +86,7 @@ public class AnaPanel extends JFrame {
     private IslemGecmisiPaneli islemGecmisiPaneli;
     private RaporPaneli raporPaneli;
     private RandevuHastaPaneli randevuPaneli;
+    private AkilliAsistanPaneli akilliAsistanPaneli;
     private YorumlarPaneli yorumlarPaneli;
     private YoneticiTakvimPaneli yoneticiTakvimPaneli;
 
@@ -161,6 +163,21 @@ public class AnaPanel extends JFrame {
 
         randevuPaneli = new RandevuHastaPaneli(aktifKullanici, randevuServisi, klinikServisi);
         doktorlarPaneli = new DoktorlarPaneli(aktifKullanici, klinikServisi);
+        akilliAsistanPaneli = new AkilliAsistanPaneli(
+                klinikServisi,
+                () -> {
+                    if (randevuPaneli != null && akilliAsistanPaneli.getOnerilenBrans() != null) {
+                        randevuPaneli.onerilenBransiAyarla(akilliAsistanPaneli.getOnerilenBrans());
+                    }
+                    ekranGoster("RANDEVU", aktifKullanici.getRol().equalsIgnoreCase("Hasta") ? "Randevularım" : "Hasta & Randevu");
+                },
+                () -> {
+                    if (doktorlarPaneli != null && akilliAsistanPaneli.getOnerilenBrans() != null) {
+                        doktorlarPaneli.bransaGoreFiltrele(akilliAsistanPaneli.getOnerilenBrans());
+                    }
+                    ekranGoster("DOKTORLAR", "Doktorlar");
+                }
+        );
         haberlerPaneli = new HaberlerPaneli(aktifKullanici, klinikServisi);
         iletisimPaneli = iletisimPaneliOlustur();
         sikSorulanSorularPaneli = new SikSorulanSorularPaneli();
@@ -170,6 +187,7 @@ public class AnaPanel extends JFrame {
         icerikPanel.add(yorumlarPaneli, "YORUMLAR");
 
         icerikPanel.add(randevuPaneli, "RANDEVU");
+        icerikPanel.add(akilliAsistanPaneli, "AKILLI_ASISTAN");
         icerikPanel.add(doktorlarPaneli, "DOKTORLAR");
         icerikPanel.add(haberlerPaneli, "HABERLER");
         if (iletisimPaneli != null) icerikPanel.add(iletisimPaneli, "ILETISIM");
@@ -261,6 +279,8 @@ public class AnaPanel extends JFrame {
         btnRandevu = menuButonuOlustur(
                 aktifKullanici.getRol().equalsIgnoreCase("Hasta") ? "Randevularım" : "Hasta & Randevu",
                 TemaYoneticisi.anaVurgu());
+        btnAkilliAsistan = menuButonuOlustur("Akıllı Asistan", TemaYoneticisi.asistanVurgu());
+        btnAkilliAsistan.setToolTipText("İnternet gerektirmeden şikâyetiniz için poliklinik bilgisi alın.");
         btnDoktorlar = menuButonuOlustur("Doktorlar", TemaYoneticisi.morVurgu());
         btnHaberler = menuButonuOlustur("Haberler", TemaYoneticisi.uyari());
         btnIletisim = menuButonuOlustur("İletişim", TemaYoneticisi.anaVurgu());
@@ -275,6 +295,7 @@ public class AnaPanel extends JFrame {
 
         btnAnaEkran.addActionListener(e -> ekranGoster("ANA", "Ana Ekran"));
         btnRandevu.addActionListener(e -> ekranGoster("RANDEVU", aktifKullanici.getRol().equalsIgnoreCase("Hasta") ? "Randevularım" : "Hasta & Randevu"));
+        btnAkilliAsistan.addActionListener(e -> ekranGoster("AKILLI_ASISTAN", "Akıllı Sağlık Asistanı"));
         btnDoktorlar.addActionListener(e -> ekranGoster("DOKTORLAR", "Doktorlar"));
         btnHaberler.addActionListener(e -> ekranGoster("HABERLER", "Haberler"));
         btnIletisim.addActionListener(e -> ekranGoster("ILETISIM", "İletişim"));
@@ -292,6 +313,9 @@ public class AnaPanel extends JFrame {
         butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnRandevu);
+        butonlar.add(Box.createVerticalStrut(10));
+
+        butonlar.add(btnAkilliAsistan);
         butonlar.add(Box.createVerticalStrut(10));
 
         butonlar.add(btnRaporlar);
@@ -1024,6 +1048,9 @@ public class AnaPanel extends JFrame {
         lblTahlilBaslik.setForeground(metin);
         lblTahlilAciklama.setForeground(metin);
 
+        if (btnAkilliAsistan instanceof ButonTasarimi) {
+            ((ButonTasarimi) btnAkilliAsistan).setTemelRenk(TemaYoneticisi.asistanVurgu());
+        }
         if (doktorlarPaneli != null) doktorlarPaneli.temaUygula();
         if (haberlerPaneli != null) haberlerPaneli.temaUygula();
         if (sikSorulanSorularPaneli != null) sikSorulanSorularPaneli.temaUygula();
@@ -1035,6 +1062,7 @@ public class AnaPanel extends JFrame {
         if (randevuPaneli != null) {
             randevuPaneli.temaUygula();
         }
+        if (akilliAsistanPaneli != null) akilliAsistanPaneli.temaUygula();
         if (yorumlarPaneli != null) yorumlarPaneli.temaUygula();
         if (yoneticiTakvimPaneli != null) yoneticiTakvimPaneli.temaUygula();
 

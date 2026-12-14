@@ -33,6 +33,14 @@ Aciliyet etiketi yaş ve şikâyet metninden ön değerlendirme üretir. Bu otom
 
 Hasta rolündeki hesap, kullanıcı adı, kayıtlı T.C. kimlik numarası ve kayıtlı telefon numarasıyla doğrulanır. Personel hesaplarında **Şifre Değiştir**, mevcut parolayı ister. E-posta/SMS sağlayıcısı bu eğitim sürümüne bağlı değildir.
 
+## Akıllı Sağlık Asistanı
+
+Sol menüdeki **Akıllı Asistan** ekranına girip şikâyetinizi günlük dilde yazın. Asistan, yerel anahtar kelime ve kural eşleştirmesiyle uygun polikliniği belirlemeye çalışır; ardından şikâyetin ne zamandır sürdüğünü sorar. Yanıtta bölümün ilgilendiği yaygın sağlık sorunlarını ve VitaCore'da o branşta kayıtlı doktorları gösterir. **Randevu Al** ilgili branşı randevu formunda önceden seçer; **Doktorları Gör** doktor listesini aynı branşa göre filtreler.
+
+Asistan internet veya harici API kullanmaz. Sohbet metni veritabanına kaydedilmez ve harici servise gönderilmez. Dermatoloji, KBB, kadın hastalıkları, üroloji, göz hastalıkları ve diş hekimliği gibi mevcut doktor listesinde bulunmayan branşlarda, hizmet varmış gibi davranmak yerine bu branşın kayıtlı olmadığını bildirir. Acil olabilecek belirtilerde normal yönlendirme yapmayıp 112 uyarısı gösterir.
+
+Bu özellik üretken bir yapay zekâ modeli değildir; belirlenmiş Türkçe belirti sözcükleri ve bölüm kurallarıyla çalışan çevrimdışı bir yönlendirme yardımcısıdır. Tanı koymaz ve tıbbi triyajın yerini tutmaz.
+
 ## Diğer paneller
 
 - **Doktorlar**: Branş ve doktor bilgilerini inceleyin.

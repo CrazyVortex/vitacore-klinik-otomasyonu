@@ -17,6 +17,7 @@ Küçük kliniklerde randevu, hasta bilgisi ve muayene notları farklı yerlerde
 - Yönetici için tarih aralıklı randevu, aciliyet ve doktor yoğunluğu raporu; kimlik içermeyen CSV çıktısı.
 - Oturumlar arasında korunan SQLite verisi, transaction ve yedek geri yükleme.
 - Ayrı SSS alanı, hava durumu görselleri ve açık/koyu tema.
+- İnternet/API gerektirmeyen, kural tabanlı akıllı sağlık asistanı ile şikâyet-polikliniği eşleştirmesi.
 
 ## 4. Teknoloji ve çalıştırma ortamı
 
@@ -35,7 +36,7 @@ Kod dört ana sorumluluk alanına ayrılır:
 
 - `model`: Kullanıcı rolleri (`Hasta`, `Doktor`, `Hemsire`, `Yonetici`), `Randevu`, `IletisimBilgisi`, `IslemKaydi` ve kalıcı veri paketi.
 - `servis`: Kimlik doğrulama, randevu kuralları, klinik mesajları, raporlama ve SQLite veri deposu.
-- `arayuz`: Giriş, rol bazlı ana panel, randevu, doktor, haber, iletişim, SSS, rapor ve işlem geçmişi ekranları.
+- `arayuz`: Giriş, rol bazlı ana panel, randevu, doktor, haber, iletişim, SSS, akıllı asistan, rapor ve işlem geçmişi ekranları.
 - `bilesenler` / `Tasarimlar`: Maskeli giriş, bildirim, görsel yükleme ve yeniden kullanılabilir tema bileşenleri.
 
 Arayüz olayları servis metotlarını çağırır. Doğrulama servis katmanında tekrar yapıldığı için yalnızca form bileşeninin kısıtlarına güvenilmez.
@@ -60,6 +61,10 @@ Randevu tarihi geçmiş olamaz. Doktor ve branş eşleşmesi doğrulanır. Aynı
 
 Kritik belirti sözcükleri veya çok küçük/ileri yaş için kritik; çocuk ve 65–74 yaş grubu için yüksek; 13–17 ve 50–64 yaş aralığı için orta; diğer yaşlar için normal etiketi üretilir. Bu kural yalnızca eğitim amaçlı ön değerlendirmedir, tıbbi triyaj sisteminin yerine geçmez.
 
+### 7.4 Çevrimdışı akıllı asistan yönlendirmesi
+
+`AkilliAsistanServisi`, Türkçe karakterleri normalize ederek belirti ifadelerini yerel anahtar kelime listeleriyle eşleştirir. Mevcut beş branştan birini bulduğunda tek bir takip sorusu sorar; ardından bölümün ilgi alanlarını ve `KlinikServisi` içindeki eşleşen doktorları listeler. Randevu ekranı önerilen branşı önceden seçer, doktor ekranı aynı branşa göre filtrelenir. Klinik listesinde bulunmayan bir branş için doktor veya hizmet uydurulmaz. Kritik olabilecek ifadeler acil uyarı akışına alınır. Bu yapı üretken yapay zekâ değil, internet/API gerektirmeyen deterministik bir kural sistemidir; tanı koymaz.
+
 ## 8. Doğrulama ve güvenlik
 
 - Yeni hasta kayıtlarında benzersiz kullanıcı adı, geçerli T.C. kontrol basamakları, yaş sınırı, 11 haneli telefon ve minimum parola uzunluğu doğrulanır.
@@ -71,7 +76,7 @@ Kritik belirti sözcükleri veya çok küçük/ileri yaş için kritik; çocuk v
 
 ## 9. Test yaklaşımı ve sonuç
 
-`tests/VitaCoreSelfTest.java`, harici test kütüphanesi istemeyen küçük bir regresyon senaryosudur. Ayrı Java süreçleriyle hesap, parola özeti, randevu, işlem geçmişi kalıcılığı; T.C. kontrol basamakları; triyaj kuralı; çakışan randevunun reddi; tarih raporu, CSV'de kimlik bulunmaması ve bozuk ana dosyadan yedekle kurtarma kontrol edilir.
+`tests/VitaCoreSelfTest.java`, harici test kütüphanesi istemeyen küçük bir regresyon senaryosudur. Ayrı Java süreçleriyle hesap, parola özeti, randevu, işlem geçmişi kalıcılığı; T.C. kontrol basamakları; triyaj kuralı; çakışan randevunun reddi; tarih raporu, CSV'de kimlik bulunmaması ve bozuk ana dosyadan yedekle kurtarma kontrol edilir. `tests/AkilliAsistanSelfTest.java` ise veritabanı veya internet gerektirmeden branş eşleştirmelerini, doktor bilgisini, takip sorusunu, acil uyarıyı ve klinikte bulunmayan branş davranışını sınar.
 
 Çalıştırma: `tests/run-tests.ps1` PowerShell betiğini çalıştırın. Betik izole geçici kullanıcı profili oluşturur, kaynakları derler ve yazma/okuma/bozuk dosyadan kurtarma senaryolarını yeni Java süreçlerinde yürütür.
 
@@ -87,7 +92,7 @@ SQLite veritabanı açılamazsa son sağlam `.db.bak` dosyası yüklenir. Ana ve
 
 ## 12. Yapay zekâ ve araçlar
 
-Kod inceleme, Java değişiklikleri, dokümantasyon ve regresyon testi hazırlığında OpenAI Codex kullanıldı. Proje örnek raporundaki bölüm yapısı rehber alındı; örnek rapordaki başka proje bilgileri VitaCore'a aktarılmadı.
+Kod inceleme, Java değişiklikleri, dokümantasyon ve regresyon testi hazırlığında OpenAI Codex kullanıldı. Akıllı asistan özelliği çevrimdışı ve kural tabanlıdır; dış API veya üretken yapay zekâ bağlantısı içermez. Proje örnek raporundaki bölüm yapısı rehber alındı; örnek rapordaki başka proje bilgileri VitaCore'a aktarılmadı.
 
 ## 13. Sonuç ve gelecek çalışma
 

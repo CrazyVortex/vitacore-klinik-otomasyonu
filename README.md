@@ -1,26 +1,64 @@
 # VitaCore Klinik Otomasyonu
 
-Java Swing ile geliştirilmiş, rol tabanlı bir klinik otomasyonu eğitim prototipi.
+VitaCore Klinik, Java Swing kullanılarak geliştirilmiş masaüstü tabanlı bir klinik otomasyon eğitim prototipidir. Hasta ve klinik personelinin temel işlemlerini tek bir arayüzde bir araya getirir. Uygulama; rol tabanlı ekranlar, randevu yönetimi, muayene kayıtları, raporlama ve çevrimdışı çalışan kural tabanlı Akıllı Sağlık Asistanı içerir.
 
-## Özellikler
+> **Proje notu:** VitaCore bir eğitim/prototip uygulamasıdır; gerçek bir sağlık kuruluşunun klinik karar, tanı veya acil triyaj sisteminin yerine geçmez. Gerçek hasta verileriyle kullanılmak üzere tasarlanmamıştır.
 
-- Hasta hesabı ve hasta/personel/yönetici rollerine göre ekran ve erişim.
-- Randevu oluşturma, doktor takviminde uygun yarım saatlik slotlar, çakışma kontrolü, onay ve iptal.
-- Muayene kaydı, hasta randevu/sonuç geçmişi, ayrı SSS paneli.
-- Yönetici işlem geçmişi, tarih aralıklı randevu/öncelik/doktor yoğunluğu raporu, kimlik içermeyen CSV ve dışarı yedek alma.
-- VKİ, su takibi, hava durumu önerileri, doktorlar, haber ve iletişim panelleri.
-- Açık/koyu tema.
+## Öne çıkan özellikler
 
-## Çalıştırma
+### Hasta ve personel işlemleri
 
-1. Projeyi IntelliJ IDEA'da açın.
-2. `pom.xml` algılandığında Maven projesi olarak içe aktarın ve bağımlılıkları yenileyin.
-3. JDK 17 veya üstünü seçin.
-4. `src/Main.java` içindeki `main` metodunu çalıştırın.
+- Hasta, doktor, hemşire ve yönetici rollerine göre ayrılmış ekranlar ve erişim kontrolleri.
+- Hasta hesabı oluşturma, giriş yapma ve parola işlemleri.
+- Hasta randevusu oluşturma, uygun doktor ve saat seçimi, çakışma kontrolü, randevu onaylama ve iptal etme.
+- Muayene kaydı oluşturma/düzenleme ve hastanın kendi geçmiş randevu ve sonuçlarını görüntülemesi.
+- Personel ve yönetici işlemlerinin kayıt altına alınması.
 
-SQLite JDBC bağımlılığı Maven ile çözülür; görseller `src/images` içindedir.
+### Akıllı Sağlık Asistanı
 
-## Örnek hesaplar
+- Hasta şikâyetini günlük Türkçe ifadelerle yazabilir.
+- Yerel anahtar kelime ve kural eşleştirmeleriyle uygun poliklinik için yönlendirme önerisi sunar.
+- Gerekli olduğunda takip sorusu sorar; ilgili bölümün ilgilendiği yaygın sağlık sorunları hakkında açıklama verir.
+- Uygulamada kayıtlı olan ilgili doktorları gösterir; randevu ve doktor ekranlarına geçişi kolaylaştırır.
+- Acil olabilecek belirtilerde acil yardım uyarısı gösterir.
+- İnternet bağlantısı veya harici API anahtarı gerektirmez; sohbet metni harici bir servise gönderilmez.
+
+**Önemli:** Akıllı Sağlık Asistanı üretken yapay zekâ modeli değildir. Belirlenmiş sözcükler ve kurallarla çalışan çevrimdışı bir yönlendirme yardımcısıdır; tanı koymaz ve tıbbi değerlendirme yerine geçmez.
+
+### Diğer uygulama panelleri
+
+- Ana ekran sağlık özetleri: VKİ, su takibi, hava durumu önerileri ve tahlil özeti.
+- Doktorlar, haberler, iletişim ve sık sorulan sorular panelleri.
+- Yönetici için tarih aralığına göre raporlama, doktor yoğunluğu ve randevu durumu özetleri.
+- Kimlik bilgilerini içermeyen CSV raporu ve veri yedekleme.
+
+## Görsel tasarım güncellemesi
+
+- Akıllı Asistan menü düğmesi ve sohbet vurguları, diğer panellerden ayrışması için lavanta tonlarıyla düzenlenmiştir.
+- Lavanta vurgusu açık ve koyu temayla uyumludur.
+- Uygulamanın ana yerleşimi, menü yapısı ve genel tema yaklaşımı korunmuştur.
+
+## Teknolojiler
+
+- **Programlama dili:** Java
+- **Arayüz:** Java Swing
+- **Veritabanı:** SQLite
+- **Veritabanı bağlantısı:** SQLite JDBC
+- **JDK:** 17 veya üzeri
+- **Proje/bağımlılık yönetimi:** Maven
+- **Geliştirme ortamı:** IntelliJ IDEA ile çalıştırılabilir
+
+## Kurulum ve çalıştırma
+
+1. Depoyu bilgisayarınıza klonlayın veya ZIP olarak indirin.
+2. Projeyi IntelliJ IDEA'da açın.
+3. `pom.xml` dosyasını Maven projesi olarak içe aktarın ve bağımlılıkların indirilmesini bekleyin.
+4. Proje SDK'sı olarak JDK 17 veya üzerini seçin.
+5. `src/Main.java` dosyasındaki `main` metodunu çalıştırın.
+
+SQLite JDBC bağımlılığı Maven üzerinden çözülür. Uygulama görselleri `src/images` klasöründe bulunur. Veritabanı, kullanıcının profilindeki `.vitacore-klinik/vitacore.db` konumunda oluşturulur.
+
+## Demo hesapları
 
 | Rol | Kullanıcı adı | İlk parola |
 | --- | --- | --- |
@@ -29,37 +67,37 @@ SQLite JDBC bağımlılığı Maven ile çözülür; görseller `src/images` iç
 | Hemşire | `hemsire` | `1234` |
 | Yönetici | `yonetici` | `1234` |
 
-Bunlar demo hesaplarıdır. Hasta yeni hesabı giriş ekranındaki **Kayıt Ol** ile açabilir. Hasta parola yenilerken kayıtlı T.C. ve telefonu; personel parola değiştirirken mevcut parolayı doğrular. Harici e-posta/SMS kurtarma servisi bağlı değildir.
+Bunlar yalnızca demo hesaplarıdır. Gerçek kullanım için uygun değildir. Hasta hesabı giriş ekranındaki **Kayıt Ol** seçeneğiyle oluşturulabilir.
 
 ## Testler
 
-Windows PowerShell'de Maven bağımlılıklarını çözdükten ve JDK `bin` klasörünü PATH'e ekledikten sonra:
+Windows PowerShell'de JDK 17+ ve Maven bağımlılıkları hazır olduktan sonra aşağıdaki komut çalıştırılabilir:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tests/run-tests.ps1
 ```
 
-Testler ayrı Java süreçlerinde çalışır; hesap, parola özeti, randevu/muayene/mesaj kalıcılığı, bozuk veritabanından yedekle kurtarma, çakışma, rapor ve T.C. doğrulaması kontrol edilir. Test verisi geçici klasörde üretilir. JAR bulunamazsa `-SQLiteJar` parametresi verin.
+Akıllı Asistan için ayrıca `tests/AkilliAsistanSelfTest.java` içinde internet ve veritabanı gerektirmeyen yönlendirme, takip sorusu ve acil uyarı senaryoları bulunur.
 
-## Roller
+## Proje klasör yapısı
 
-- **Hasta:** Yalnızca kendi randevu ve muayene kayıtları. Kendi kimlik bilgileriyle randevu oluşturur ve iptal eder.
-- **Doktor/Hemşire:** Hasta adları ve klinik kayıtları, muayene ekleme/düzenleme; T.C. maskeli.
-- **Yönetici:** Tam hasta kaydı, randevu yönetimi, rapor ve işlem geçmişi.
+- `src/model`: Kullanıcı, randevu, mesaj ve uygulama veri modelleri.
+- `src/servis`: Kimlik doğrulama, randevu, raporlama, klinik ve veri deposu servisleri.
+- `src/arayuz`: Giriş ekranı ve uygulama panelleri.
+- `src/bilesenler`: Yeniden kullanılabilir arayüz bileşenleri.
+- `src/Tasarimlar`: Tema ve görünüm bileşenleri.
+- `src/images`: Uygulama görselleri.
+- `tests`: Regresyon ve Akıllı Asistan testleri.
 
-## Kod düzeni
+## Veri saklama ve güvenlik sınırları
 
-- `src/model`: Kullanıcı, randevu, mesaj, işlem kaydı ve veri paketi.
-- `src/servis`: Kimlik doğrulama, randevu kuralları, raporlar ve SQLite veri deposu.
-- `src/arayuz`: Giriş ve uygulama panelleri.
-- `src/bilesenler`, `src/Tasarimlar`: Yeniden kullanılabilir Swing bileşenleri ve tema stilleri.
-- `tests`: Harici test bağımlılığı gerektirmeyen regresyon senaryosu.
-
-## Veri saklama ve sınırlar
-
-Uygulama hesap, randevu, muayene, mesaj ve işlem geçmişini SQLite veritabanında `user.home/.vitacore-klinik/vitacore.db` konumunda saklar. Yazımlar transaction içinde yapılır; son sağlam kopya `.db.bak` dosyasında tutulur. Yönetici **Raporlar → Veri Yedeği Al** ile dışarı kopya alabilir. Veritabanı şifrelenmez; bu nedenle yalnızca sentetik/demo veriyle kullanın. Bu eğitim prototipi merkezi, eşzamanlı çok kullanıcılı klinik sistemi değildir.
+Uygulama verileri yerel SQLite veritabanında tutulur ve başarılı yazımlardan sonra yedek kopya güncellenir. Parolalar açık metin yerine tuzlanmış PBKDF2 özetiyle saklanır. Bununla birlikte yerel veritabanı dosyası şifrelenmez ve uygulama merkezi, eşzamanlı çok kullanıcılı bir klinik sistemi değildir. Bu nedenle yalnızca örnek/demo verileriyle kullanılmalıdır.
 
 ## Belgeler
 
 - [Kullanım Kılavuzu](KULLANIM_KILAVUZU.md)
 - [Proje Raporu](PROJE_RAPORU.md)
+
+## Haber kaynağı bağlantısı
+
+Haber detay penceresindeki Dünya Sağlık Örgütü bağlantısı, WHO'nun resmî haber sayfasını varsayılan tarayıcıda açar: <https://www.who.int/news>. Bu dış bağlantıyı açmak için internet gerekir; Akıllı Sağlık Asistanı ve uygulamanın yerel temel işlevleri internet bağlantısına bağlı değildir.

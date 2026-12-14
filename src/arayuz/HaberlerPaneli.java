@@ -26,6 +26,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Desktop;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Window;
@@ -33,6 +34,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.net.URI;
 import java.util.List;
 
 public class HaberlerPaneli extends JPanel {
@@ -250,8 +252,12 @@ public class HaberlerPaneli extends JPanel {
 
         JPanel alt = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         alt.setOpaque(false);
+        ButonTasarimi btnWho = new ButonTasarimi("WHO'da Güncel Sağlık Haberleri", TemaYoneticisi.asistanVurgu());
+        btnWho.setToolTipText("Dünya Sağlık Örgütü'nün resmî haber sayfasını tarayıcıda açar.");
+        btnWho.addActionListener(e -> whoHaberleriniAc());
         ButonTasarimi btnKapat = new ButonTasarimi("Kapat", TemaYoneticisi.anaVurgu());
         btnKapat.addActionListener(e -> dialog.dispose());
+        alt.add(btnWho);
         alt.add(btnKapat);
 
         kart.add(lblBaslik, BorderLayout.NORTH);
@@ -261,6 +267,19 @@ public class HaberlerPaneli extends JPanel {
 
         dialog.setContentPane(kart);
         dialog.setVisible(true);
+    }
+
+    private void whoHaberleriniAc() {
+        try {
+            if (!Desktop.isDesktopSupported()) {
+                throw new UnsupportedOperationException("Bu cihazda varsayılan tarayıcı açılamıyor.");
+            }
+            Desktop.getDesktop().browse(new URI("https://www.who.int/news-room/"));
+        } catch (Exception ex) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Dünya Sağlık Örgütü sayfası açılamadı. İnternet bağlantınızı ve varsayılan tarayıcı ayarınızı kontrol edin.\n" + ex.getMessage(),
+                    "Bağlantı açılamadı", javax.swing.JOptionPane.WARNING_MESSAGE);
+        }
     }
 
     public void temaUygula() {

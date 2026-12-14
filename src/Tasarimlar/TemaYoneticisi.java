@@ -70,6 +70,15 @@ public class TemaYoneticisi {
         return karanlikMod ? new Color(148, 103, 255) : new Color(102, 51, 204);
     }
 
+    /** Akıllı asistanı diğer menülerden ayıran lavanta vurgu rengi. */
+    public static Color asistanVurgu() {
+        return karanlikMod ? new Color(151, 119, 207) : new Color(126, 91, 173);
+    }
+
+    public static Color asistanBalon() {
+        return karanlikMod ? new Color(53, 43, 76) : new Color(239, 231, 249);
+    }
+
     public static Color basari() {
         return karanlikMod ? new Color(22, 185, 129) : new Color(14, 145, 98);
     }

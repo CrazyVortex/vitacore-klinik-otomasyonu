@@ -260,6 +260,21 @@ public class DoktorlarPaneli extends JPanel {
         dialog.setVisible(true);
     }
 
+    public void bransaGoreFiltrele(String brans) {
+        if (brans == null || brans.isBlank()) return;
+        for (int i = 0; i < cmbBrans.getItemCount(); i++) {
+            if (cmbBrans.getItemAt(i).equalsIgnoreCase(brans)) {
+                txtAra.setText("");
+                cmbBrans.setSelectedIndex(i);
+                kartlariYenile();
+                return;
+            }
+        }
+        cmbBrans.setSelectedItem("Tümü");
+        txtAra.setText(brans);
+        kartlariYenile();
+    }
+
     public void temaUygula() {
         txtAra.temaUygula();
         cmbBrans.setBackground(TemaYoneticisi.inputArkaPlan());

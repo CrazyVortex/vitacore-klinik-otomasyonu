@@ -22,9 +22,12 @@ New-Item -ItemType Directory -Force -Path $classes, $testHome | Out-Null
 $sources = @(
     Get-ChildItem (Join-Path $root "src") -Recurse -Filter *.java | ForEach-Object FullName
     Get-ChildItem $PSScriptRoot -Filter VitaCoreSelfTest.java | ForEach-Object FullName
+    Get-ChildItem $PSScriptRoot -Filter AkilliAsistanSelfTest.java | ForEach-Object FullName
 )
 & $javac -encoding UTF-8 -d $classes $sources
 if ($LASTEXITCODE -ne 0) { throw "Java derlemesi başarısız." }
+& $java "-Dfile.encoding=UTF-8" -cp "$classes;$SQLiteJar" AkilliAsistanSelfTest
+if ($LASTEXITCODE -ne 0) { throw "Akıllı Asistan kontrolleri başarısız." }
 foreach ($scenario in @("write", "read", "corrupt", "recover")) {
     & $java "-Duser.home=$testHome" -cp "$classes;$SQLiteJar" VitaCoreSelfTest $scenario
     if ($LASTEXITCODE -ne 0) { throw "VitaCore $scenario senaryosu başarısız." }
