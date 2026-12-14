@@ -20,7 +20,7 @@ public class MetinKutusuTasarimi extends JTextField {
         this.placeholder = placeholder;
         setFont(new Font("Segoe UI", Font.PLAIN, 13));
         setOpaque(false);
-        setBorder(new EmptyBorder(9, 12, 9, 12));
+        setBorder(new EmptyBorder(5, 12, 5, 12));
 
         addFocusListener(new FocusAdapter() {
             @Override

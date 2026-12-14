@@ -806,8 +806,8 @@ public final class YorumlarPaneli extends JPanel {
         lblAdEtiket.setFont(new Font("Segoe UI", Font.BOLD, 12));
         grid.add(lblAdEtiket, gbc);
 
-        gbc.gridx = 1; gbc.weightx = 0.25;
-        txtAd.setPreferredSize(new Dimension(110, 30));
+        gbc.gridx = 1; gbc.weightx = 0.40;
+        txtAd.setPreferredSize(new Dimension(180, 30));
         grid.add(txtAd, gbc);
 
         gbc.gridx = 2; gbc.weightx = 0;
