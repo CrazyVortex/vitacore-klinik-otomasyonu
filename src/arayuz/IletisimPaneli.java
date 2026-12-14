@@ -203,7 +203,10 @@ public class IletisimPaneli extends JPanel {
 
     private void klinikGorseliniBuyut() {
         String dosya = KLINIK_GORSELLER[gorselIndex];
-        ImageIcon orijinal = GorselYukleyici.orijinalIkonYukle(dosya);
+        Rectangle ekranSinirlari = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        ImageIcon orijinal = GorselYukleyici.ekranaSigdirIkonYukle(dosya,
+                Math.max(1, ekranSinirlari.width - 80),
+                Math.max(1, ekranSinirlari.height - 120));
         if (orijinal == null || orijinal.getIconWidth() <= 0 || orijinal.getIconHeight() <= 0) {
             AcilirBildirim.goster(this, "Görsel Açılmadı",
                     "Klinik görseli okunamadı.", AcilirBildirim.Tur.HATA);
@@ -218,7 +221,6 @@ public class IletisimPaneli extends JPanel {
         kaydirma.setBorder(null);
         pencere.add(kaydirma, BorderLayout.CENTER);
 
-        Rectangle ekranSinirlari = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         int genislik = Math.min(ekranSinirlari.width, Math.max(420, orijinal.getIconWidth() + 40));
         int yukseklik = Math.min(ekranSinirlari.height, Math.max(320, orijinal.getIconHeight() + 80));
         pencere.setMinimumSize(new Dimension(Math.min(360, ekranSinirlari.width),

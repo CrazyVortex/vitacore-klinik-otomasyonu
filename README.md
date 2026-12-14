@@ -32,7 +32,7 @@ VitaCore Klinik, Java Swing kullanılarak geliştirilmiş masaüstü tabanlı bi
 - Yönetici için tarih aralığına göre raporlama, doktor yoğunluğu ve randevu durumu özetleri.
 - Kimlik bilgilerini içermeyen CSV raporu ve veri yedekleme.
 - Yorum ekleme, düzenleme ve silme; yıldız puanına göre filtreleme, sıralama ve açılır yıldız dağılımı.
-- Yorum metinleri kartlarda tam görünür; sticker'lar ile iletişim galerisindeki fotoğraflar özgün boyutlarında açılabilir. Ekrana sığmayan büyük görseller pencerede kaydırılabilir.
+- Yorum metinleri kartlarda tam görünür; sticker'lar ile iletişim galerisindeki fotoğraflar ayrı pencerede açılır. Küçük görseller özgün boyutlarında, büyük görseller pencereye orantılı biçimde sığdırılarak gösterilir.
 
 ## Görsel tasarım güncellemesi
 

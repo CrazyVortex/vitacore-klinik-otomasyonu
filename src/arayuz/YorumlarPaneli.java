@@ -101,9 +101,9 @@ public final class YorumlarPaneli extends JPanel {
             return gorseliOlcekle(kaynakDosya, maxW, 174);
         }
 
-        ImageIcon orijinalIkonu() {
+        ImageIcon panelIkonu(int maxGenislik, int maxYukseklik) {
             if (!gorselMi || kaynakDosya == null) return null;
-            return new ImageIcon(kaynakDosya.getAbsolutePath());
+            return gorseliEkranaSigdir(kaynakDosya, maxGenislik, maxYukseklik);
         }
 
         ImageIcon seciciIkonu() {
@@ -318,12 +318,22 @@ public final class YorumlarPaneli extends JPanel {
     }
 
     private static ImageIcon gorseliOlcekle(File dosya, int maxGenislik, int maxYukseklik) {
+        return gorseliOlcekle(dosya, maxGenislik, maxYukseklik, true);
+    }
+
+    private static ImageIcon gorseliEkranaSigdir(File dosya, int maxGenislik, int maxYukseklik) {
+        return gorseliOlcekle(dosya, maxGenislik, maxYukseklik, false);
+    }
+
+    private static ImageIcon gorseliOlcekle(File dosya, int maxGenislik, int maxYukseklik, boolean buyut) {
         try {
             BufferedImage ham = ImageIO.read(dosya);
             if (ham == null) return null;
             double oran = Math.min((double) maxGenislik / ham.getWidth(), (double) maxYukseklik / ham.getHeight());
-            int w = Math.max(28, (int) Math.round(ham.getWidth() * oran));
-            int h = Math.max(28, (int) Math.round(ham.getHeight() * oran));
+            if (!buyut) oran = Math.min(1.0, oran);
+            int minimumBoyut = buyut ? 28 : 1;
+            int w = Math.max(minimumBoyut, (int) Math.round(ham.getWidth() * oran));
+            int h = Math.max(minimumBoyut, (int) Math.round(ham.getHeight() * oran));
 
             BufferedImage net = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g2 = net.createGraphics();
@@ -363,10 +373,14 @@ public final class YorumlarPaneli extends JPanel {
         altPanel.setOpaque(false);
         altPanel.add(btnKapat);
 
+        Rectangle ekranSinirlari = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         int goruntuGenisligi = 1020;
         int goruntuYuksekligi = 740;
         if (sticker.gorselMi() && sticker.kaynakDosya() != null) {
-            ImageIcon orijinal = sticker.orijinalIkonu();
+            ImageIcon orijinal = sticker.panelIkonu(
+                    Math.max(1, ekranSinirlari.width - 60),
+                    Math.max(1, ekranSinirlari.height - 120)
+            );
             if (orijinal == null || orijinal.getIconWidth() <= 0 || orijinal.getIconHeight() <= 0) {
                 AcilirBildirim.goster(this, "Sticker Açılmadı",
                         "Görsel dosyası okunamadı.", AcilirBildirim.Tur.HATA);
@@ -391,7 +405,6 @@ public final class YorumlarPaneli extends JPanel {
         icerik.add(altPanel, BorderLayout.SOUTH);
 
         pencere.add(icerik, BorderLayout.CENTER);
-        Rectangle ekranSinirlari = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         int genislik = Math.min(ekranSinirlari.width, Math.max(560, goruntuGenisligi + 40));
         int yukseklik = Math.min(ekranSinirlari.height, Math.max(420, goruntuYuksekligi + 100));
         pencere.setMinimumSize(new Dimension(Math.min(560, ekranSinirlari.width),
