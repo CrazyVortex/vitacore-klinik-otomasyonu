@@ -200,7 +200,7 @@ public final class YorumlarPaneli extends JPanel {
     private final JPanel yataySeciciPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
     private final ButonTasarimi btnStickerEkle =
             new ButonTasarimi("Sticker Ekle", TemaYoneticisi.morVurgu());
-    private final JButton btnStickerIptal = new JButton("✕");
+    private final ButonTasarimi btnStickerIptal = new ButonTasarimi("Kaldır", RENK_IPTAL);
     private final JLabel lblStickerOnizleme = new JLabel();
     private final JLabel lblYorumEtiket = new JLabel("Yorum:");
     private final JTextArea txtYorum = new JTextArea(2, 24) {
@@ -544,16 +544,15 @@ public final class YorumlarPaneli extends JPanel {
     }
 
     private void stickerOnizlemeyiGuncelle(StickerSecenegi s) {
+        btnStickerIptal.setEnabled(true);
         if (s == null || s.bosMu()) {
             lblStickerOnizleme.setIcon(null);
             lblStickerOnizleme.setText("Seçim yok");
             lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
             lblStickerOnizleme.setToolTipText(null);
             lblStickerOnizleme.setOpaque(false);
-            btnStickerIptal.setVisible(false);
             return;
         }
-        btnStickerIptal.setVisible(true);
         if (s.gorselMi()) {
             lblStickerOnizleme.setIcon(s.onizlemeIkonu());
             lblStickerOnizleme.setText(" " + s.baslik());
@@ -680,8 +679,8 @@ public final class YorumlarPaneli extends JPanel {
         sayfaKapsayici.setLayout(new BoxLayout(sayfaKapsayici, BoxLayout.Y_AXIS));
         sayfaKapsayici.setOpaque(false);
 
-        sayfaKapsayici.add(formPaneliniOlustur());
         sayfaKapsayici.add(puanDagilimiBolumunuOlustur());
+        sayfaKapsayici.add(formPaneliniOlustur());
 
         yorumIzgaraPanel.setLayout(new GridLayout(0, sonSutunSayisi, 10, 10));
         yorumIzgaraPanel.setBorder(new EmptyBorder(6, 10, 10, 10));
@@ -829,9 +828,9 @@ public final class YorumlarPaneli extends JPanel {
         grid.add(btnStickerEkle, gbc);
 
         gbc.gridx = 3; gbc.weightx = 0;
-        btnStickerIptal.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnStickerIptal.setToolTipText("Seçili sticker/ifadeyi iptal et");
-        btnStickerIptal.setPreferredSize(new Dimension(36, 30));
+        btnStickerIptal.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        btnStickerIptal.setToolTipText("Seçili stickerı yorumdan kaldır");
+        btnStickerIptal.setPreferredSize(new Dimension(76, 30));
         btnStickerIptal.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnStickerIptal.setFocusPainted(false);
         btnStickerIptal.addActionListener(e -> stickerSeciminiTemizle());
@@ -1371,8 +1370,7 @@ public final class YorumlarPaneli extends JPanel {
         cmbSticker.setBackground(TemaYoneticisi.inputArkaPlan());
         cmbSticker.setForeground(metin);
 
-        btnStickerIptal.setBackground(RENK_IPTAL);
-        btnStickerIptal.setForeground(Color.WHITE);
+        btnStickerIptal.setTemelRenk(RENK_IPTAL);
 
         btnDuzenlemeIptal.setBackground(TemaYoneticisi.inputArkaPlan());
         btnDuzenlemeIptal.setForeground(metin);
