@@ -174,24 +174,24 @@ public final class RaporPaneli extends JPanel {
         hastaTahlilleri.clear();
         hastaIlaclari.clear();
 
-        // Hasta 1: Selin Demir (24 Yaş • Kadın • Öncelikli / Aciliyetli Takip)
+        // Hasta 1: Selin Demir (24 Yaş • Kadın • Öncelikli / Aciliyetli Takip) — 2 tahlil günü (15.11.2026 -> 28.11.2026)
         List<GunlukTahlilKaydi> selinTahlilleri = List.of(
                 new GunlukTahlilKaydi(HASTA_1_AD, "28.11.2026",
-                        "Selin Demir (24 yaş, Kadın) — Öncelikli takip / Dahiliye & Check-up.",
+                        "Selin Demir (24 yaş, Kadın) — 15.11.2026 sonrası iki haftalık kontrol / Dahiliye & Check-up.",
                         List.of(
-                                new TahlilOlcumu("Hemoglobin (HGB)", 11.4, 12.0, 16.0, "g/dL",
-                                        "Hemoglobin AZ; öncelikli hekim kontrolü ve demir yönünden takip önerilir."),
-                                new TahlilOlcumu("Açlık Kan Şekeri", 92.0, 70.0, 100.0, "mg/dL",
+                                new TahlilOlcumu("Hemoglobin (HGB)", 11.7, 12.0, 16.0, "g/dL",
+                                        "Hemoglobin Demir Glukonat desteğiyle belirgin yükseldi; normal sınıra yaklaştı ancak hâlâ AZ."),
+                                new TahlilOlcumu("Açlık Kan Şekeri", 90.0, 70.0, 100.0, "mg/dL",
                                         "Açlık kan şekeri NORMAL aralıkta. Tahlillere 8-10 saat aç geliniz."),
-                                new TahlilOlcumu("LDL Kolesterol", 148.0, 0.0, 130.0, "mg/dL",
-                                        "LDL kolesterol FAZLA; yağlı ve şekerli besinlerin sınırlandırılması önerilir."),
-                                new TahlilOlcumu("Vitamin D", 18.5, 30.0, 100.0, "ng/mL",
-                                        "Vitamin D AZ; hekim önerisiyle takviye ve süt/yoğurt ile aynı anda tüketmemeye dikkat ediniz."),
-                                new TahlilOlcumu("Trigiserit", 115.0, 0.0, 150.0, "mg/dL",
-                                        "Trigiserit NORMAL aralıkta.")
+                                new TahlilOlcumu("LDL Kolesterol", 141.0, 0.0, 130.0, "mg/dL",
+                                        "LDL kolesterol önceki yüksek değerine göre belirgin düştü; yağlı ve şekerli besinleri sınırlamaya devam ediniz."),
+                                new TahlilOlcumu("Vitamin D", 21.6, 30.0, 100.0, "ng/mL",
+                                        "Vitamin D Kolekalsiferol (D3) ile belirgin arttı; hâlâ AZ ama eksiklik derecesi azaldı."),
+                                new TahlilOlcumu("Trigiserit", 112.0, 0.0, 150.0, "mg/dL",
+                                        "Trigiserit NORMAL aralıkta; önceki tahlile göre daha düşük seyrediyor.")
                         )),
                 new GunlukTahlilKaydi(HASTA_1_AD, "15.11.2026",
-                        "Selin Demir — Önceki Kasım tahlili (28.11.2026 ile karşılaştırma için).",
+                        "Selin Demir — İlk Kasım tahlili (28.11.2026 ile karşılaştırma için).",
                         List.of(
                                 new TahlilOlcumu("Hemoglobin (HGB)", 11.0, 12.0, 16.0, "g/dL",
                                         "Hemoglobin AZ; öncelikli kontrol kapsamında takip edilmelidir."),
@@ -226,35 +226,35 @@ public final class RaporPaneli extends JPanel {
                         "Önceki dönem kaydıdır; güncel tahlil değerlerinize göre hekiminizle değerlendirebilirsiniz.")
         );
 
-        // Hasta 2: Mert Arslan (46 Yaş • Erkek • Aciliyeti Yok / Rutin Kontrol)
+        // Hasta 2: Mert Arslan (46 Yaş • Erkek • Rutin & Destek Takip) — 2 tahlil günü (12.11.2026 -> 24.11.2026)
         List<GunlukTahlilKaydi> mertTahlilleri = List.of(
                 new GunlukTahlilKaydi(HASTA_2_AD, "24.11.2026",
-                        "Mert Arslan (46 yaş, Erkek) — Aciliyeti yok / Rutin kontrol.",
+                        "Mert Arslan (46 yaş, Erkek) — 12.11.2026 sonrası iki haftalık kontrol tahlili.",
                         List.of(
-                                new TahlilOlcumu("Hemoglobin (HGB)", 14.8, 13.5, 17.5, "g/dL",
+                                new TahlilOlcumu("Hemoglobin (HGB)", 14.9, 13.5, 17.5, "g/dL",
                                         "Hemoglobin NORMAL aralıkta; rutin kontrol değerleri dengeli."),
-                                new TahlilOlcumu("Açlık Kan Şekeri", 89.0, 70.0, 100.0, "mg/dL",
+                                new TahlilOlcumu("Açlık Kan Şekeri", 88.0, 70.0, 100.0, "mg/dL",
                                         "Açlık kan şekeri NORMAL aralıkta. Kontrol tahlillerine 8-10 saat aç geliniz."),
-                                new TahlilOlcumu("LDL Kolesterol", 118.0, 0.0, 130.0, "mg/dL",
-                                        "LDL kolesterol NORMAL aralıkta."),
-                                new TahlilOlcumu("Vitamin D", 34.0, 30.0, 100.0, "ng/mL",
-                                        "Vitamin D NORMAL aralıkta; düzenli beslenme ve gün ışığı dengesi korunmalıdır."),
-                                new TahlilOlcumu("Trigiserit", 132.0, 0.0, 150.0, "mg/dL",
-                                        "Trigiserit NORMAL aralıkta.")
+                                new TahlilOlcumu("LDL Kolesterol", 115.0, 0.0, 130.0, "mg/dL",
+                                        "LDL kolesterol önceki tahlile göre belirgin düştü ve NORMAL aralıkta."),
+                                new TahlilOlcumu("Vitamin D", 32.8, 30.0, 100.0, "ng/mL",
+                                        "Vitamin D önceki tahlildeki eksiklikten sonra belirgin yükselerek NORMAL sınıra çıktı."),
+                                new TahlilOlcumu("Trigiserit", 136.0, 0.0, 150.0, "mg/dL",
+                                        "Trigiserit Omega-3 desteğiyle önceki yüksek değerinden belirgin düşerek NORMAL aralığa indi.")
                         )),
                 new GunlukTahlilKaydi(HASTA_2_AD, "12.11.2026",
-                        "Mert Arslan — Önceki Kasım rutin kontrol kaydı.",
+                        "Mert Arslan — İlk Kasım tahlili (24.11.2026 ile karşılaştırma için).",
                         List.of(
                                 new TahlilOlcumu("Hemoglobin (HGB)", 14.6, 13.5, 17.5, "g/dL",
                                         "Hemoglobin NORMAL aralıkta."),
-                                new TahlilOlcumu("Açlık Kan Şekeri", 91.0, 70.0, 100.0, "mg/dL",
+                                new TahlilOlcumu("Açlık Kan Şekeri", 92.0, 70.0, 100.0, "mg/dL",
                                         "Açlık kan şekeri NORMAL aralıkta."),
-                                new TahlilOlcumu("LDL Kolesterol", 122.0, 0.0, 130.0, "mg/dL",
+                                new TahlilOlcumu("LDL Kolesterol", 124.0, 0.0, 130.0, "mg/dL",
                                         "LDL kolesterol NORMAL aralıkta."),
-                                new TahlilOlcumu("Vitamin D", 32.5, 30.0, 100.0, "ng/mL",
-                                        "Vitamin D NORMAL aralıkta."),
-                                new TahlilOlcumu("Trigiserit", 138.0, 0.0, 150.0, "mg/dL",
-                                        "Trigiserit NORMAL aralıkta.")
+                                new TahlilOlcumu("Vitamin D", 27.4, 30.0, 100.0, "ng/mL",
+                                        "Vitamin D AZ; hekim önerisiyle düzenli destek ve güneş dengesi önerilir."),
+                                new TahlilOlcumu("Trigiserit", 154.0, 0.0, 150.0, "mg/dL",
+                                        "Trigiserit sınırın üzerinde (FAZLA); yağlı gıdaların azaltılması ve takibi önerilir.")
                         ))
         );
 
@@ -271,7 +271,7 @@ public final class RaporPaneli extends JPanel {
                 new IlacKaydi("D Vitamini Damla (Önceki Kür)", false, "05.09.2026",
                         "6 Hafta (Tamamlandı)", "Öğle yemeği sonrası", 0,
                         "Önceki dönemde mevsimsel destek amacıyla kullanılmıştır.",
-                        "Kür tamamlanmıştır; güncel değer normal aralıkta olduğu için ek kür gerekmemiştir.")
+                        "Kür tamamlanmıştır; güncel değerlerinize göre hekiminizle değerlendirebilirsiniz.")
         );
 
         hastaTahlilleri.put(HASTA_1_AD, selinTahlilleri);

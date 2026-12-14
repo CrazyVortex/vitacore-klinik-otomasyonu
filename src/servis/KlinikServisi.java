@@ -3,27 +3,133 @@ package servis;
 import model.Doktor;
 import model.DuyuruHaber;
 import model.IletisimBilgisi;
+import model.Kullanici;
+import model.Randevu;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 public class KlinikServisi {
+    private static final DateTimeFormatter TARIH_SAAT_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+    private static final DateTimeFormatter TARIH_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
     private final List<Doktor> doktorlar = new ArrayList<>();
     private final List<DuyuruHaber> haberler = new ArrayList<>();
     private final List<IletisimBilgisi> mesajlar = VeriDeposu.veriGetir().getMesajlar();
     private final String[] klinikGorselleri = {"klinik_1.png", "klinik_2.png", "klinik_3.png"};
 
+    public static class DoktorPerformansOzeti {
+        public final String doktorAdSoyad;
+        public final String unvan;
+        public final String brans;
+        public final String poliklinik;
+        public final boolean aktifMusait;
+        public final int toplamHasta;
+        public final int tamamlananRandevu;
+        public final int iptalEdilenRandevu;
+        public final int gelecekRandevu;
+        public final int toplamRandevu;
+        public final int[] haftalikDagilim;
+        public final int[] aylikHaftaDagilim;
+        public final double bransOrtalamaRandevu;
+        public final Double degerlendirmeOrtalamasi;
+        public final int degerlendirmeAdedi;
+
+        public DoktorPerformansOzeti(
+                String doktorAdSoyad,
+                String unvan,
+                String brans,
+                String poliklinik,
+                boolean aktifMusait,
+                int toplamHasta,
+                int tamamlananRandevu,
+                int iptalEdilenRandevu,
+                int gelecekRandevu,
+                int toplamRandevu,
+                int[] haftalikDagilim,
+                int[] aylikHaftaDagilim,
+                double bransOrtalamaRandevu,
+                Double degerlendirmeOrtalamasi,
+                int degerlendirmeAdedi
+        ) {
+            this.doktorAdSoyad = doktorAdSoyad;
+            this.unvan = unvan;
+            this.brans = brans;
+            this.poliklinik = poliklinik;
+            this.aktifMusait = aktifMusait;
+            this.toplamHasta = toplamHasta;
+            this.tamamlananRandevu = tamamlananRandevu;
+            this.iptalEdilenRandevu = iptalEdilenRandevu;
+            this.gelecekRandevu = gelecekRandevu;
+            this.toplamRandevu = toplamRandevu;
+            this.haftalikDagilim = haftalikDagilim;
+            this.aylikHaftaDagilim = aylikHaftaDagilim;
+            this.bransOrtalamaRandevu = bransOrtalamaRandevu;
+            this.degerlendirmeOrtalamasi = degerlendirmeOrtalamasi;
+            this.degerlendirmeAdedi = degerlendirmeAdedi;
+        }
+    }
+
+    public static class BransYogunlukSatiri {
+        public final String brans;
+        public final String poliklinikler;
+        public final int doktorSayisi;
+        public final int aktifDoktorSayisi;
+        public final int toplamRandevu;
+        public final int tamamlananRandevu;
+        public final int bekleyenRandevu;
+        public final int iptalRandevu;
+
+        public BransYogunlukSatiri(
+                String brans,
+                String poliklinikler,
+                int doktorSayisi,
+                int aktifDoktorSayisi,
+                int toplamRandevu,
+                int tamamlananRandevu,
+                int bekleyenRandevu,
+                int iptalRandevu
+        ) {
+            this.brans = brans;
+            this.poliklinikler = poliklinikler;
+            this.doktorSayisi = doktorSayisi;
+            this.aktifDoktorSayisi = aktifDoktorSayisi;
+            this.toplamRandevu = toplamRandevu;
+            this.tamamlananRandevu = tamamlananRandevu;
+            this.bekleyenRandevu = bekleyenRandevu;
+            this.iptalRandevu = iptalRandevu;
+        }
+    }
+
     public KlinikServisi() {
         varsayilanDoktorlariYukle();
+        kayitliDoktorlariSenkronizeEt();
         varsayilanHaberleriYukle();
         varsayilanMesajlariYukle();
     }
 
+    public static boolean yoneticiYetkisiVarMi(Kullanici kullanici) {
+        if (kullanici == null || kullanici.getRol() == null) return false;
+        String rol = kullanici.getRol().trim();
+        return rol.equalsIgnoreCase("Yönetici") || rol.equalsIgnoreCase("YONETICI");
+    }
+
+    private void yoneticiKontrol(Kullanici kullanici) {
+        if (!yoneticiYetkisiVarMi(kullanici)) {
+            throw new SecurityException("Bu işlem yalnızca Yönetici yetkisine sahip kullanıcılar tarafından yapılabilir.");
+        }
+    }
+
     private void varsayilanDoktorlariYukle() {
-        // 1. Erkek
         doktorlar.add(new Doktor(
                 "Kerem Kaya", "kerem.kaya", "1234",
                 "Uzm. Dr.", "Kardiyoloji", "Poliklinik 101", true,
@@ -32,7 +138,6 @@ public class KlinikServisi {
                 "Dijital EKG İzleme Prototipi, Yapay Kalp & Dolaşım Destek Semineri ve Erken Tansiyon Tarama Projesi.",
                 "Koroner arter hastalıkları, kalp ritim bozuklukları, kalp yetmezliği ve koruyucu kardiyoloji."
         ));
-        // 2. Kız
         doktorlar.add(new Doktor(
                 "Deniz Aksoy", "deniz.aksoy", "1234",
                 "Uzm. Dr.", "Ortopedi ve Travmatoloji", "Poliklinik 302", true,
@@ -41,7 +146,6 @@ public class KlinikServisi {
                 "Eklem Hareket Analizi Protokolü, Duruş & Omurga Sağlığı Atölyesi ve Ameliyat Sonrası Hızlı Mobilizasyon Programı.",
                 "Eklem ağrıları, menisküs ve bağ yaralanmaları, omurga/duruş bozuklukları ve ortopedik rehabilitasyon."
         ));
-        // 3. Erkek
         doktorlar.add(new Doktor(
                 "Emre Yıldız", "emre.yildiz", "1234",
                 "Uzm. Dr.", "Çocuk Sağlığı ve Hastalıkları", "Poliklinik 201", false,
@@ -50,7 +154,6 @@ public class KlinikServisi {
                 "Çocukluk Dönemi Aşı Takibi Rehberi, Pediatrik Beslenme İzlem Sistemi ve Alerji Farkındalık Çalışması.",
                 "Çocuk enfeksiyonları, atopik/alerjik reaksiyonlar, gelişim takibi ve koruyucu çocuk sağlığı."
         ));
-        // 4. Kız (Yeni Bölüm: Nöroloji)
         doktorlar.add(new Doktor(
                 "Selin Arslan", "selin.arslan", "1234",
                 "Uzm. Dr.", "Nöroloji", "Poliklinik 401", true,
@@ -59,7 +162,6 @@ public class KlinikServisi {
                 "Migren & Baş Ağrısı Günlüğü Protokolü, Uyku Hijyeni Danışmanlığı ve Nörolojik Muayene Rehberi.",
                 "Migren ve gerilim tipi baş ağrıları, periferik sinir yakınmaları, uyku bozuklukları ve koruyucu nörolojik takip."
         ));
-        // 5. Erkek (Yeni Bölüm: Dahiliye)
         doktorlar.add(new Doktor(
                 "Burak Demir", "burak.demir", "1234",
                 "Uzm. Dr.", "Dahiliye", "Poliklinik 105", true,
@@ -68,6 +170,358 @@ public class KlinikServisi {
                 "Metabolik Risk Tarama Programı, Kan & Vitamin Değerleri İzlem Kartı ve Koruyucu Check-Up Rehberi.",
                 "Hipertansiyon, diyabet ve insülin direnci takibi, tiroit/vitamin eksiklikleri ve genel dahili değerlendirme."
         ));
+    }
+
+    private void kayitliDoktorlariSenkronizeEt() {
+        List<Kullanici> kullanicilar = VeriDeposu.veriGetir().getKullanicilar();
+        boolean degisti = false;
+
+        for (Kullanici k : kullanicilar) {
+            if (k instanceof Doktor d) {
+                Doktor mevcut = doktorBulKullaniciAdiVeyaAd(d.getKullaniciAdi(), d.getAdSoyad());
+                if (mevcut == null) {
+                    doktorlar.add(d);
+                } else {
+                    int idx = doktorlar.indexOf(mevcut);
+                    doktorlar.set(idx, d);
+                }
+            }
+        }
+
+        for (Doktor d : doktorlar) {
+            if (!kullanicilar.contains(d)) {
+                kullanicilar.add(d);
+                degisti = true;
+            }
+        }
+
+        if (degisti) {
+            VeriDeposu.kaydet();
+        }
+    }
+
+    private Doktor doktorBulKullaniciAdiVeyaAd(String kullaniciAdi, String adSoyad) {
+        for (Doktor d : doktorlar) {
+            if (kullaniciAdi != null && d.getKullaniciAdi().equalsIgnoreCase(kullaniciAdi.trim())) {
+                return d;
+            }
+            if (adSoyad != null && d.getAdSoyad().equalsIgnoreCase(adSoyad.trim())) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    public Doktor doktorEkle(
+            Kullanici islemYapan,
+            String adSoyad,
+            String kullaniciAdi,
+            String sifre,
+            String unvan,
+            String brans,
+            String poliklinik,
+            boolean musaitMi,
+            String gorselDosyasi,
+            String gecmisVeEgitim,
+            String yetkinlikVeProjeler,
+            String tedaviVeGelisimeler
+    ) {
+        yoneticiKontrol(islemYapan);
+        if (kullaniciAdi == null || kullaniciAdi.trim().isEmpty()) {
+            throw new IllegalArgumentException("Kullanıcı adı boş bırakılamaz.");
+        }
+        String temizKadi = kullaniciAdi.trim();
+        for (Kullanici k : VeriDeposu.veriGetir().getKullanicilar()) {
+            if (k.getKullaniciAdi().equalsIgnoreCase(temizKadi)) {
+                throw new IllegalArgumentException("Bu kullanıcı adı zaten sistemde kayıtlı: " + temizKadi);
+            }
+        }
+
+        String temizSifre = (sifre == null || sifre.trim().isEmpty()) ? "1234" : sifre.trim();
+        Doktor yeniDoktor = new Doktor(
+                adSoyad,
+                temizKadi,
+                temizSifre,
+                (unvan == null || unvan.trim().isEmpty()) ? "Uzm. Dr." : unvan.trim(),
+                (brans == null || brans.trim().isEmpty()) ? "Dahiliye" : brans.trim(),
+                (poliklinik == null || poliklinik.trim().isEmpty()) ? "Poliklinik 101" : poliklinik.trim(),
+                musaitMi,
+                (gorselDosyasi == null || gorselDosyasi.trim().isEmpty()) ? "doktor_kerem.png" : gorselDosyasi.trim(),
+                (gecmisVeEgitim == null || gecmisVeEgitim.trim().isEmpty()) ? "Klinik uzmanlık ve eğitim bilgileri güncelleniyor." : gecmisVeEgitim.trim(),
+                (yetkinlikVeProjeler == null || yetkinlikVeProjeler.trim().isEmpty()) ? "Klinik takip ve hasta bilgilendirme çalışmaları." : yetkinlikVeProjeler.trim(),
+                (tedaviVeGelisimeler == null || tedaviVeGelisimeler.trim().isEmpty()) ? "Branş içi muayene, tanı ve tedavi izlemi." : tedaviVeGelisimeler.trim()
+        );
+
+        doktorlar.add(yeniDoktor);
+        VeriDeposu.veriGetir().getKullanicilar().add(yeniDoktor);
+        VeriDeposu.kaydet();
+        return yeniDoktor;
+    }
+
+    public void doktorGuncelle(
+            Kullanici islemYapan,
+            Doktor hedefDoktor,
+            String adSoyad,
+            String yeniSifreOpsiyonel,
+            String unvan,
+            String brans,
+            String poliklinik,
+            boolean musaitMi,
+            String gorselDosyasi,
+            String gecmisVeEgitim,
+            String yetkinlikVeProjeler,
+            String tedaviVeGelisimeler
+    ) {
+        yoneticiKontrol(islemYapan);
+        if (hedefDoktor == null) {
+            throw new IllegalArgumentException("Güncellenecek doktor bulunamadı.");
+        }
+
+        Doktor guncel = new Doktor(
+                adSoyad,
+                hedefDoktor.getKullaniciAdi(),
+                (yeniSifreOpsiyonel != null && !yeniSifreOpsiyonel.trim().isEmpty()) ? yeniSifreOpsiyonel.trim() : "1234",
+                (unvan == null || unvan.trim().isEmpty()) ? hedefDoktor.getUnvan() : unvan.trim(),
+                (brans == null || brans.trim().isEmpty()) ? hedefDoktor.getBrans() : brans.trim(),
+                (poliklinik == null || poliklinik.trim().isEmpty()) ? hedefDoktor.getPoliklinik() : poliklinik.trim(),
+                musaitMi,
+                (gorselDosyasi == null || gorselDosyasi.trim().isEmpty()) ? hedefDoktor.getGorselDosyasi() : gorselDosyasi.trim(),
+                (gecmisVeEgitim == null || gecmisVeEgitim.trim().isEmpty()) ? hedefDoktor.getGecmisVeEgitim() : gecmisVeEgitim.trim(),
+                (yetkinlikVeProjeler == null || yetkinlikVeProjeler.trim().isEmpty()) ? hedefDoktor.getYetkinlikVeProjeler() : yetkinlikVeProjeler.trim(),
+                (tedaviVeGelisimeler == null || tedaviVeGelisimeler.trim().isEmpty()) ? hedefDoktor.getTedaviVeGelisimeler() : tedaviVeGelisimeler.trim()
+        );
+
+        int listeIdx = doktorlar.indexOf(hedefDoktor);
+        if (listeIdx >= 0) {
+            doktorlar.set(listeIdx, guncel);
+        }
+
+        List<Kullanici> kullanicilar = VeriDeposu.veriGetir().getKullanicilar();
+        int kIdx = kullanicilar.indexOf(hedefDoktor);
+        if (kIdx >= 0) {
+            kullanicilar.set(kIdx, guncel);
+        } else {
+            kullanicilar.add(guncel);
+        }
+
+        VeriDeposu.kaydet();
+    }
+
+    public void doktorDurumDegistir(Kullanici islemYapan, Doktor doktor, boolean musaitMi) {
+        yoneticiKontrol(islemYapan);
+        if (doktor == null) return;
+        doktor.setMusaitMi(musaitMi);
+        VeriDeposu.kaydet();
+    }
+
+    public void doktorSil(Kullanici islemYapan, Doktor doktor) {
+        yoneticiKontrol(islemYapan);
+        if (doktor == null) return;
+        doktorlar.remove(doktor);
+        VeriDeposu.veriGetir().getKullanicilar().remove(doktor);
+        VeriDeposu.kaydet();
+    }
+
+    public DoktorPerformansOzeti doktorPerformansiHesapla(Kullanici islemYapan, Doktor doktor) {
+        yoneticiKontrol(islemYapan);
+        if (doktor == null) {
+            throw new IllegalArgumentException("Performansı hesaplanacak doktor seçilmelidir.");
+        }
+
+        List<Randevu> tumRandevular = VeriDeposu.veriGetir().getRandevular();
+        Set<String> tekilHastalar = new LinkedHashSet<>();
+        int tamamlanan = 0;
+        int iptal = 0;
+        int gelecek = 0;
+        int toplam = 0;
+        int[] haftalik = new int[7];
+        int[] aylikHaftalar = new int[4];
+
+        String docAd = doktor.getAdSoyad().trim().toLowerCase(Locale.ROOT);
+        String docUnvanAd = (doktor.getUnvan() + " " + doktor.getAdSoyad()).trim().toLowerCase(Locale.ROOT);
+
+        for (Randevu r : tumRandevular) {
+            String rDoc = r.getDoktorAdi() == null ? "" : r.getDoktorAdi().trim().toLowerCase(Locale.ROOT);
+            if (!rDoc.equals(docAd) && !rDoc.equals(docUnvanAd)) {
+                continue;
+            }
+            toplam++;
+            String hastaAnahtar = (r.getTcKimlik() != null && !r.getTcKimlik().isBlank())
+                    ? r.getTcKimlik().trim()
+                    : (r.getHastaAdSoyad() == null ? "" : r.getHastaAdSoyad().trim().toLowerCase(Locale.ROOT));
+            if (!hastaAnahtar.isEmpty()) {
+                tekilHastalar.add(hastaAnahtar);
+            }
+
+            String durum = r.getDurum() == null ? "" : r.getDurum().trim().toLowerCase(Locale.ROOT);
+            if (durum.contains("tamam")) {
+                tamamlanan++;
+            } else if (durum.contains("iptal")) {
+                iptal++;
+            } else {
+                gelecek++;
+            }
+
+            LocalDate tarih = tarihCoz(r.getTarihSaat());
+            if (tarih != null) {
+                int gunIndex = tarih.getDayOfWeek().getValue() - 1;
+                haftalik[Math.max(0, Math.min(6, gunIndex))]++;
+
+                int gunNo = tarih.getDayOfMonth();
+                int haftaIdx = Math.min(3, Math.max(0, (gunNo - 1) / 7));
+                aylikHaftalar[haftaIdx]++;
+            }
+        }
+
+        int bransToplamRandevu = 0;
+        int bransDoktorSayisi = 0;
+        for (Doktor d : doktorlar) {
+            if (d.getBrans().equalsIgnoreCase(doktor.getBrans())) {
+                bransDoktorSayisi++;
+                String dAd = d.getAdSoyad().trim().toLowerCase(Locale.ROOT);
+                String dUnvanAd = (d.getUnvan() + " " + d.getAdSoyad()).trim().toLowerCase(Locale.ROOT);
+                for (Randevu r : tumRandevular) {
+                    String rDoc = r.getDoktorAdi() == null ? "" : r.getDoktorAdi().trim().toLowerCase(Locale.ROOT);
+                    if (rDoc.equals(dAd) || rDoc.equals(dUnvanAd)) {
+                        bransToplamRandevu++;
+                    }
+                }
+            }
+        }
+        double bransOrtalama = bransDoktorSayisi == 0 ? 0.0 : (double) bransToplamRandevu / bransDoktorSayisi;
+
+        Double degerlendirmeOrt = null;
+        int degerlendirmeAdedi = 0;
+
+        return new DoktorPerformansOzeti(
+                doktor.getAdSoyad(),
+                doktor.getUnvan(),
+                doktor.getBrans(),
+                doktor.getPoliklinik(),
+                doktor.isMusaitMi(),
+                tekilHastalar.size(),
+                tamamlanan,
+                iptal,
+                gelecek,
+                toplam,
+                haftalik,
+                aylikHaftalar,
+                bransOrtalama,
+                degerlendirmeOrt,
+                degerlendirmeAdedi
+        );
+    }
+
+    public List<BransYogunlukSatiri> bransYogunluguHesapla(
+            Kullanici islemYapan,
+            String periyot,
+            LocalDate baslangicTarihi,
+            LocalDate bitisTarihi
+    ) {
+        yoneticiKontrol(islemYapan);
+        Map<String, List<Doktor>> bransDoktorlari = new LinkedHashMap<>();
+        for (Doktor d : doktorlar) {
+            bransDoktorlari.computeIfAbsent(d.getBrans(), k -> new ArrayList<>()).add(d);
+        }
+
+        List<Randevu> randevular = VeriDeposu.veriGetir().getRandevular();
+        LocalDate bugun = LocalDate.now();
+        LocalDate etkiliBaslangic = baslangicTarihi;
+        LocalDate etkiliBitis = bitisTarihi;
+
+        if (etkiliBaslangic == null && etkiliBitis == null) {
+            String p = periyot == null ? "Haftalık" : periyot.trim();
+            if ("Günlük".equalsIgnoreCase(p)) {
+                etkiliBaslangic = bugun;
+                etkiliBitis = bugun;
+            } else if ("Aylık".equalsIgnoreCase(p)) {
+                etkiliBaslangic = bugun.withDayOfMonth(1);
+                etkiliBitis = bugun.withDayOfMonth(bugun.lengthOfMonth());
+            } else {
+                etkiliBaslangic = bugun.minusDays(6);
+                etkiliBitis = bugun;
+            }
+        }
+
+        List<BransYogunlukSatiri> sonuc = new ArrayList<>();
+        for (Map.Entry<String, List<Doktor>> entry : bransDoktorlari.entrySet()) {
+            String brans = entry.getKey();
+            List<Doktor> dList = entry.getValue();
+
+            int aktifDoc = 0;
+            Set<String> polSet = new LinkedHashSet<>();
+            for (Doktor d : dList) {
+                if (d.isMusaitMi()) aktifDoc++;
+                if (d.getPoliklinik() != null && !d.getPoliklinik().isBlank()) {
+                    polSet.add(d.getPoliklinik().trim());
+                }
+            }
+
+            int toplam = 0;
+            int tamamlanan = 0;
+            int bekleyen = 0;
+            int iptal = 0;
+
+            for (Randevu r : randevular) {
+                String rBrans = r.getBrans() == null ? "" : r.getBrans().trim();
+                if (!rBrans.equalsIgnoreCase(brans)) continue;
+
+                LocalDate rTarih = tarihCoz(r.getTarihSaat());
+                if (rTarih != null) {
+                    if (etkiliBaslangic != null && rTarih.isBefore(etkiliBaslangic)) continue;
+                    if (etkiliBitis != null && rTarih.isAfter(etkiliBitis)) continue;
+                }
+
+                toplam++;
+                String durum = r.getDurum() == null ? "" : r.getDurum().trim().toLowerCase(Locale.ROOT);
+                if (durum.contains("tamam")) {
+                    tamamlanan++;
+                } else if (durum.contains("iptal")) {
+                    iptal++;
+                } else {
+                    bekleyen++;
+                }
+            }
+
+            String polMetin = polSet.isEmpty() ? "-" : String.join(", ", polSet);
+            sonuc.add(new BransYogunlukSatiri(
+                    brans,
+                    polMetin,
+                    dList.size(),
+                    aktifDoc,
+                    toplam,
+                    tamamlanan,
+                    bekleyen,
+                    iptal
+            ));
+        }
+
+        sonuc.sort((a, b) -> Integer.compare(b.toplamRandevu, a.toplamRandevu));
+        return sonuc;
+    }
+
+    private LocalDate tarihCoz(String hamTarih) {
+        if (hamTarih == null || hamTarih.isBlank()) return null;
+        String s = hamTarih.trim();
+        try {
+            return LocalDateTime.parse(s, TARIH_SAAT_FMT).toLocalDate();
+        } catch (DateTimeParseException ignored) {
+        }
+        try {
+            return LocalDate.parse(s, TARIH_FMT);
+        } catch (DateTimeParseException ignored) {
+        }
+        if (s.length() >= 10) {
+            try {
+                return LocalDate.parse(s.substring(0, 10), TARIH_FMT);
+            } catch (DateTimeParseException ignored) {
+            }
+            try {
+                return LocalDate.parse(s.substring(0, 10));
+            } catch (DateTimeParseException ignored) {
+            }
+        }
+        return null;
     }
 
     private void varsayilanHaberleriYukle() {
