@@ -487,6 +487,8 @@ public final class YorumlarPaneli extends JPanel {
             kutuBtn.setPreferredSize(new Dimension(84, 58));
             kutuBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             kutuBtn.setFocusPainted(false);
+            kutuBtn.setOpaque(true);
+            kutuBtn.setContentAreaFilled(true);
             kutuBtn.setToolTipText(s.baslik());
 
             if (s.gorselMi()) {
@@ -527,9 +529,12 @@ public final class YorumlarPaneli extends JPanel {
         for (Component c : yataySeciciPanel.getComponents()) {
             if (c instanceof JButton btn) {
                 Object prop = btn.getClientProperty("stickerIndex");
-                boolean secili = prop instanceof Integer idx && idx == seciliIndex;
-                btn.setBackground(TemaYoneticisi.inputArkaPlan());
-                btn.setForeground(TemaYoneticisi.birincilMetin());
+                int idx = prop instanceof Integer index ? index : -1;
+                boolean secili = idx == seciliIndex;
+                boolean emoji = idx >= 0 && idx < stickerSecenekleri.size()
+                        && !stickerSecenekleri.get(idx).gorselMi();
+                btn.setBackground(emoji ? TemaYoneticisi.panelLavanta() : TemaYoneticisi.inputArkaPlan());
+                btn.setForeground(emoji ? TemaYoneticisi.morVurgu() : TemaYoneticisi.birincilMetin());
                 btn.setBorder(BorderFactory.createCompoundBorder(
                         new LineBorder(secili ? RENK_MEMNUN : RENK_STICKER_CERCEVE, secili ? 2 : 1, true),
                         new EmptyBorder(2, 3, 2, 3)
@@ -544,6 +549,7 @@ public final class YorumlarPaneli extends JPanel {
             lblStickerOnizleme.setText("Seçim yok");
             lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
             lblStickerOnizleme.setToolTipText(null);
+            lblStickerOnizleme.setOpaque(false);
             btnStickerIptal.setVisible(false);
             return;
         }
@@ -553,11 +559,14 @@ public final class YorumlarPaneli extends JPanel {
             lblStickerOnizleme.setText(" " + s.baslik());
             lblStickerOnizleme.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             lblStickerOnizleme.setToolTipText("Tam boyutta görüntülemek için tıklayın");
+            lblStickerOnizleme.setOpaque(false);
         } else {
             lblStickerOnizleme.setIcon(null);
             lblStickerOnizleme.setText("[" + s.ifadeMetni() + "] " + s.baslik());
             lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
             lblStickerOnizleme.setToolTipText(null);
+            lblStickerOnizleme.setBackground(TemaYoneticisi.panelLavanta());
+            lblStickerOnizleme.setOpaque(true);
         }
     }
 
@@ -1211,6 +1220,10 @@ public final class YorumlarPaneli extends JPanel {
             lblBuyukStickerKutu.setVerticalAlignment(SwingConstants.CENTER);
             lblBuyukStickerKutu.setToolTipText(y.sticker.baslik() + " — Büyütmek için tıkla");
             lblBuyukStickerKutu.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            lblBuyukStickerKutu.setOpaque(!gorselSticker);
+            if (!gorselSticker) {
+                lblBuyukStickerKutu.setBackground(TemaYoneticisi.panelLavanta());
+            }
             lblBuyukStickerKutu.setBorder(BorderFactory.createCompoundBorder(
                     new LineBorder(RENK_STICKER_CERCEVE, 2, true),
                     new EmptyBorder(6, 8, 6, 8)
@@ -1351,6 +1364,7 @@ public final class YorumlarPaneli extends JPanel {
         btnDuzenlemeIptal.setBackground(TemaYoneticisi.inputArkaPlan());
         btnDuzenlemeIptal.setForeground(metin);
 
+        stickerOnizlemeyiGuncelle((StickerSecenegi) cmbSticker.getSelectedItem());
         ortalamaPuaniGuncelle();
         yataySeciciKutulariniOlustur();
         yorumListesiniGuncelle();
