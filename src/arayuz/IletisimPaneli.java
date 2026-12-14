@@ -83,17 +83,26 @@ public class IletisimPaneli extends JPanel {
 
         JPanel gorselAlt = new JPanel(new BorderLayout());
         gorselAlt.setOpaque(false);
-        lblGorselSayac = new JLabel("Klinik Görünüm 1 / " + KLINIK_GORSELLER.length);
+        lblGorselSayac = new JLabel("Görsel 1 / " + KLINIK_GORSELLER.length);
         lblGorselSayac.setFont(new Font("Segoe UI", Font.BOLD, 12));
 
+        ButonTasarimi btnBuyut = new ButonTasarimi("Büyüt", TemaYoneticisi.anaVurgu());
+        btnBuyut.setPreferredSize(new Dimension(76, 30));
+        btnBuyut.addActionListener(e -> klinikGorseliniBuyut());
+
         ButonTasarimi btnDegistir = new ButonTasarimi("Diğer Görsel", TemaYoneticisi.anaVurgu());
+        btnDegistir.setPreferredSize(new Dimension(122, 30));
         btnDegistir.addActionListener(e -> {
             gorselIndex = (gorselIndex + 1) % KLINIK_GORSELLER.length;
             gorseliYenile();
         });
 
+        JPanel gorselDugmeleri = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 4, 0));
+        gorselDugmeleri.setOpaque(false);
+        gorselDugmeleri.add(btnBuyut);
+        gorselDugmeleri.add(btnDegistir);
         gorselAlt.add(lblGorselSayac, BorderLayout.WEST);
-        gorselAlt.add(btnDegistir, BorderLayout.EAST);
+        gorselAlt.add(gorselDugmeleri, BorderLayout.EAST);
 
         JPanel gorselKutusu = new JPanel(new BorderLayout(6, 6));
         gorselKutusu.setOpaque(false);
@@ -189,7 +198,7 @@ public class IletisimPaneli extends JPanel {
     private void gorseliYenile() {
         String dosya = KLINIK_GORSELLER[gorselIndex];
         lblKlinikGorsel.setIcon(GorselYukleyici.ikonYukle(dosya, 300, 170, "VitaCore Klinik"));
-        lblGorselSayac.setText("Klinik Görünüm " + (gorselIndex + 1) + " / " + KLINIK_GORSELLER.length);
+        lblGorselSayac.setText("Görsel " + (gorselIndex + 1) + " / " + KLINIK_GORSELLER.length);
     }
 
     private void klinikGorseliniBuyut() {

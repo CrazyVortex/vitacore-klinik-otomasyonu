@@ -496,6 +496,9 @@ public final class YorumlarPaneli extends JPanel {
                 cmbSticker.setSelectedIndex(hedefIndex);
                 stickerOnizlemeyiGuncelle(cmbSticker.getItemAt(hedefIndex));
                 yataySeciciVurgusunuGuncelle();
+                if (s.gorselMi()) {
+                    stickerBuyukPencereAc(s);
+                }
             });
 
             yataySeciciPanel.add(kutuBtn);
@@ -526,6 +529,8 @@ public final class YorumlarPaneli extends JPanel {
         if (s == null || s.bosMu()) {
             lblStickerOnizleme.setIcon(null);
             lblStickerOnizleme.setText("Seçim yok");
+            lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
+            lblStickerOnizleme.setToolTipText(null);
             btnStickerIptal.setVisible(false);
             return;
         }
@@ -533,9 +538,13 @@ public final class YorumlarPaneli extends JPanel {
         if (s.gorselMi()) {
             lblStickerOnizleme.setIcon(s.onizlemeIkonu());
             lblStickerOnizleme.setText(" " + s.baslik());
+            lblStickerOnizleme.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            lblStickerOnizleme.setToolTipText("Tam boyutta görüntülemek için tıklayın");
         } else {
             lblStickerOnizleme.setIcon(null);
             lblStickerOnizleme.setText("[" + s.ifadeMetni() + "] " + s.baslik());
+            lblStickerOnizleme.setCursor(Cursor.getDefaultCursor());
+            lblStickerOnizleme.setToolTipText(null);
         }
     }
 
@@ -801,6 +810,15 @@ public final class YorumlarPaneli extends JPanel {
         lblStickerOnizleme.setFont(new Font("Segoe UI", Font.BOLD, 11));
         lblStickerOnizleme.setHorizontalAlignment(SwingConstants.CENTER);
         lblStickerOnizleme.setPreferredSize(new Dimension(160, 44));
+        lblStickerOnizleme.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                StickerSecenegi secili = (StickerSecenegi) cmbSticker.getSelectedItem();
+                if (SwingUtilities.isLeftMouseButton(e) && secili != null && secili.gorselMi()) {
+                    stickerBuyukPencereAc(secili);
+                }
+            }
+        });
         lblStickerOnizleme.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(RENK_STICKER_CERCEVE, 1, true),
                 new EmptyBorder(2, 6, 2, 6)
