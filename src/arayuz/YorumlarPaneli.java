@@ -248,7 +248,11 @@ public final class YorumlarPaneli extends JPanel {
         ornekYorumlariHazirla();
 
         add(ustPanelOlustur(), BorderLayout.NORTH);
-        add(kaydirilabilirSayfaOlustur(), BorderLayout.CENTER);
+        JPanel anaGovde = new JPanel(new BorderLayout(0, 6));
+        anaGovde.setOpaque(false);
+        anaGovde.add(puanDagilimiPaneliniOlustur(), BorderLayout.NORTH);
+        anaGovde.add(kaydirilabilirSayfaOlustur(), BorderLayout.CENTER);
+        add(anaGovde, BorderLayout.CENTER);
 
         if (aktifKullanici != null && aktifKullanici.getAdSoyad() != null && !aktifKullanici.getAdSoyad().isBlank()) {
             txtAd.setText(aktifKullanici.getAdSoyad().trim());
@@ -690,9 +694,6 @@ public final class YorumlarPaneli extends JPanel {
                     : "Puan Dağılımını Göster");
             puanDagilimiKarti.getParent().revalidate();
             puanDagilimiKarti.getParent().repaint();
-            if (goster && anaKaydirmaPaneli != null) {
-                SwingUtilities.invokeLater(() -> anaKaydirmaPaneli.getViewport().setViewPosition(new Point(0, 0)));
-            }
         });
         ortalamaSatiri.add(btnPuanDagilimi);
         sol.add(ortalamaSatiri, BorderLayout.SOUTH);
@@ -720,7 +721,6 @@ public final class YorumlarPaneli extends JPanel {
         sayfaKapsayici.setLayout(new BoxLayout(sayfaKapsayici, BoxLayout.Y_AXIS));
         sayfaKapsayici.setOpaque(false);
 
-        sayfaKapsayici.add(puanDagilimiPaneliniOlustur());
         sayfaKapsayici.add(formPaneliniOlustur());
 
         yorumIzgaraPanel.setLayout(new GridLayout(0, sonSutunSayisi, 10, 10));
