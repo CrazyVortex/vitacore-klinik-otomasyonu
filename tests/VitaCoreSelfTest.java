@@ -1,6 +1,7 @@
 import model.Hasta;
 import model.Kullanici;
 import model.Randevu;
+import model.YorumKaydi;
 import arayuz.RaporPaneli;
 import arayuz.RandevuHastaPaneli;
 import servis.IslemGecmisiServisi;
@@ -88,6 +89,12 @@ public final class VitaCoreSelfTest {
         new KlinikServisi().mesajKaydet("Test Hasta", "Hasta Danışma", "Test konusu", "Test mesajı");
         IslemGecmisiServisi.kaydet("Test Hasta", "Hasta", "Test kaydı", randevu.getRandevuNo());
         assertTrue(!IslemGecmisiServisi.tumKayitlariGetir().isEmpty(), "İşlem geçmişine kayıt eklenemedi");
+        VeriDeposu.veriGetir().getYorumlar().clear();
+        VeriDeposu.veriGetir().getYorumlar().add(new YorumKaydi(
+                "Test Kullanıcı", 5, "Çok Memnunum", null, null, null,
+                false, true, "Kalıcı Yorum", LocalDateTime.of(2026, 12, 14, 23, 0)));
+        VeriDeposu.veriGetir().yorumlarBaslangicYuklendi();
+        VeriDeposu.kaydet();
     }
 
     private static void okumaSenaryosu(boolean yedekBekleniyor) {
@@ -106,6 +113,9 @@ public final class VitaCoreSelfTest {
                 "İletişim mesajı yeniden başlatma sonrası bulunamadı");
         assertTrue(IslemGecmisiServisi.tumKayitlariGetir().stream().anyMatch(k -> "Test kaydı".equals(k.getIslem())),
                 "İşlem geçmişi yeniden başlatma sonrası bulunamadı");
+        assertTrue(VeriDeposu.veriGetir().getYorumlar().stream()
+                        .anyMatch(y -> "Kalıcı Yorum".equals(y.getYorumMetni())),
+                "Yorum yeniden başlatma sonrası bulunamadı");
         VeriDeposu.kaydet();
     }
 

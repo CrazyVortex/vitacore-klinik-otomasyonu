@@ -5,6 +5,7 @@ import model.Kullanici;
 import model.Randevu;
 import model.IletisimBilgisi;
 import model.IslemKaydi;
+import model.YorumKaydi;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -80,6 +81,13 @@ public final class VeriDeposu {
                     listeKaydet(baglanti, "appointments", "appointment_no", guncel.getRandevular(), Randevu::getRandevuNo);
                     listeKaydet(baglanti, "messages", "record_no", guncel.getMesajlar(), v -> null);
                     listeKaydet(baglanti, "audit_events", "record_no", guncel.getIslemKayitlari(), v -> null);
+                    listeKaydet(baglanti, "comments", "record_no", guncel.getYorumlar(), v -> null);
+                    try (PreparedStatement ifade = baglanti.prepareStatement(
+                            "INSERT INTO app_state(key, value) VALUES('comments_initialized', ?) "
+                                    + "ON CONFLICT(key) DO UPDATE SET value=excluded.value")) {
+                        ifade.setInt(1, guncel.isYorumlarBaslangicYuklendi() ? 1 : 0);
+                        ifade.executeUpdate();
+                    }
                     try (PreparedStatement ifade = baglanti.prepareStatement(
                             "INSERT INTO app_meta(id, schema_version) VALUES(1, ?) "
                                     + "ON CONFLICT(id) DO UPDATE SET schema_version=excluded.schema_version")) {
@@ -115,6 +123,14 @@ public final class VeriDeposu {
             paket.getRandevular().addAll(listeOku(baglanti, "appointments", Randevu.class));
             paket.getMesajlar().addAll(listeOku(baglanti, "messages", IletisimBilgisi.class));
             paket.getIslemKayitlari().addAll(listeOku(baglanti, "audit_events", IslemKaydi.class));
+            paket.getYorumlar().addAll(listeOku(baglanti, "comments", YorumKaydi.class));
+            try (Statement ifade = baglanti.createStatement();
+                 ResultSet sonuc = ifade.executeQuery(
+                         "SELECT value FROM app_state WHERE key='comments_initialized'")) {
+                if (sonuc.next() && sonuc.getInt("value") == 1) {
+                    paket.yorumlarBaslangicYuklendi();
+                }
+            }
             return paket;
         }
     }
@@ -126,10 +142,12 @@ public final class VeriDeposu {
     private static void tabloyuHazirla(Connection baglanti) throws SQLException {
         try (Statement ifade = baglanti.createStatement()) {
             ifade.execute("CREATE TABLE IF NOT EXISTS app_meta (id INTEGER PRIMARY KEY CHECK(id=1), schema_version INTEGER NOT NULL)");
+            ifade.execute("CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value INTEGER NOT NULL)");
             ifade.execute("CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, sort_order INTEGER NOT NULL, payload BLOB NOT NULL)");
             ifade.execute("CREATE TABLE IF NOT EXISTS appointments (appointment_no TEXT PRIMARY KEY, sort_order INTEGER NOT NULL, payload BLOB NOT NULL)");
             ifade.execute("CREATE TABLE IF NOT EXISTS messages (record_no INTEGER PRIMARY KEY, sort_order INTEGER NOT NULL, payload BLOB NOT NULL)");
             ifade.execute("CREATE TABLE IF NOT EXISTS audit_events (record_no INTEGER PRIMARY KEY, sort_order INTEGER NOT NULL, payload BLOB NOT NULL)");
+            ifade.execute("CREATE TABLE IF NOT EXISTS comments (record_no INTEGER PRIMARY KEY, sort_order INTEGER NOT NULL, payload BLOB NOT NULL)");
         }
     }
 

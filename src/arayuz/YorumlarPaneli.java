@@ -5,6 +5,8 @@ import Tasarimlar.KartPanelTasarimi;
 import Tasarimlar.MetinKutusuTasarimi;
 import Tasarimlar.TemaYoneticisi;
 import model.Kullanici;
+import model.UygulamaVerisi;
+import servis.VeriDeposu;
 
 import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
@@ -497,6 +499,24 @@ public final class YorumlarPaneli extends JPanel {
 
     private void ornekYorumlariHazirla() {
         yorumlar.clear();
+        UygulamaVerisi veri = VeriDeposu.veriGetir();
+        if (!veri.getYorumlar().isEmpty()) {
+            for (model.YorumKaydi kayit : veri.getYorumlar()) {
+                yorumlar.add(new YorumKaydi(
+                        kayit.getAd(),
+                        kayit.getYildiz(),
+                        kayit.getMemnuniyet(),
+                        kayitStickeriniBul(kayit),
+                        kayit.getYorumMetni(),
+                        kayit.getTarihSaat()
+                ));
+            }
+            return;
+        }
+        if (veri.isYorumlarBaslangicYuklendi()) {
+            return;
+        }
+
         StickerSecenegi ilk = stickerSecenekleri.size() > 1 ? stickerSecenekleri.get(1) : null;
         StickerSecenegi ikinci = stickerSecenekleri.size() > 2 ? stickerSecenekleri.get(2) : ilk;
 
@@ -516,6 +536,27 @@ public final class YorumlarPaneli extends JPanel {
                 "Rutin kontrol ve ilaç saatlerimi tek ekranda net görebiliyorum.",
                 LocalDateTime.of(2026, 12, 8, 10, 45)
         ));
+        veri.yorumlarBaslangicYuklendi();
+        yorumlariPersistEt();
+    }
+
+    private StickerSecenegi kayitStickeriniBul(model.YorumKaydi kayit) {
+        if (kayit.isStickerBosMu()) {
+            return stickerSecenekleri.stream().filter(s -> s.bosMu()).findFirst().orElse(null);
+        }
+        if (kayit.isStickerGorselMi() && kayit.getStickerDosyaAdi() != null) {
+            return stickerSecenekleri.stream()
+                    .filter(s -> s.gorselMi() && s.kaynakDosya != null
+                            && s.kaynakDosya.getName().equals(kayit.getStickerDosyaAdi()))
+                    .findFirst()
+                    .orElse(null);
+        }
+        return stickerSecenekleri.stream()
+                .filter(s -> !s.gorselMi() && !s.bosMu()
+                        && s.baslik.equals(kayit.getStickerBaslik())
+                        && s.ifadeMetni.equals(kayit.getStickerIfadesi()))
+                .findFirst()
+                .orElse(null);
     }
 
     private JPanel ustPanelOlustur() {
@@ -745,6 +786,7 @@ public final class YorumlarPaneli extends JPanel {
             yorumlar.remove(yorum);
             yorumListesiniGuncelle();
             temaUygula();
+            yorumlariPersistEt();
         }
     }
 
@@ -803,6 +845,35 @@ public final class YorumlarPaneli extends JPanel {
 
         yorumListesiniGuncelle();
         temaUygula();
+        yorumlariPersistEt();
+    }
+
+    private void yorumlariPersistEt() {
+        UygulamaVerisi veri = VeriDeposu.veriGetir();
+        veri.getYorumlar().clear();
+        for (YorumKaydi yorum : yorumlar) {
+            StickerSecenegi sticker = yorum.sticker;
+            veri.getYorumlar().add(new model.YorumKaydi(
+                    yorum.ad,
+                    yorum.yildiz,
+                    yorum.memnuniyet,
+                    sticker == null ? null : sticker.baslik,
+                    sticker == null ? null : sticker.ifadeMetni,
+                    sticker != null && sticker.kaynakDosya != null
+                            ? sticker.kaynakDosya.getName() : null,
+                    sticker != null && sticker.gorselMi,
+                    sticker == null || sticker.bosMu,
+                    yorum.yorumMetni,
+                    yorum.tarihSaat
+            ));
+        }
+        veri.yorumlarBaslangicYuklendi();
+        try {
+            VeriDeposu.kaydet();
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Yorum kaydedilemedi: " + ex.getMessage(),
+                    "Veri Kaydetme Hatası", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void yorumListesiniGuncelle() {
