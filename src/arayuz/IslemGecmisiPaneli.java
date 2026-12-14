@@ -75,11 +75,9 @@ public class IslemGecmisiPaneli extends JPanel {
         metinler.add(baslik, BorderLayout.NORTH);
         metinler.add(durum, BorderLayout.CENTER);
 
-        ButonTasarimi yenile = new ButonTasarimi("Yenile", TemaYoneticisi.anaVurgu());
-        yenile.addActionListener(e -> kayitlariYukle());
-
+        // Kayıtlar, sol menüden bu ekrana her girişte zaten yeniden yüklenir.
+        // Bu nedenle aynı işi tekrar eden ayrı bir Yenile düğmesi gösterilmez.
         ust.add(metinler, BorderLayout.CENTER);
-        ust.add(yenile, BorderLayout.EAST);
 
         JPanel ustBolum = new JPanel(new BorderLayout(0, 8));
         ustBolum.setOpaque(false);
@@ -116,7 +114,8 @@ public class IslemGecmisiPaneli extends JPanel {
                     Component c = super.getTableCellRendererComponent(table, value, selected, focus, row, column);
                     c.setBackground(selected ? TemaYoneticisi.anaVurgu()
                             : row % 2 == 0 ? TemaYoneticisi.kartArkaPlan() : TemaYoneticisi.kartIkincil());
-                    c.setForeground(selected ? Color.WHITE : TemaYoneticisi.birincilMetin());
+                    c.setForeground(selected ? TemaYoneticisi.kontrastliMetin(TemaYoneticisi.anaVurgu())
+                            : TemaYoneticisi.birincilMetin());
                     setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
                     return c;
                 }

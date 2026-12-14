@@ -181,7 +181,7 @@ public class RandevuServisi {
         String gosterilecekTarih = saatBelirtildi
                 ? randevuZamani.format(TARIH_SAAT_FORMATI)
                 : randevuZamani.toLocalDate().format(TARIH_FORMATI) + " (Saat Seçilmedi)";
-        String durumTemiz = (baslangicDurumu == null || baslangicDurumu.isBlank() || "Beklemede".equalsIgnoreCase(baslangicDurumu))
+        String durumTemiz = (baslangicDurumu == null || baslangicDurumu.isBlank())
                 ? "Onaylandı" : baslangicDurumu.trim();
         String no = "VC-" + (sayac++);
 

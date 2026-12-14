@@ -630,7 +630,7 @@ public class GirisEkrani extends JFrame {
             g2.setStroke(new BasicStroke(secili ? 2.2f : 1.5f));
             g2.drawRoundRect(1, 1, w - 2, h - 2, 12, 12);
 
-            lblAd.setForeground(secili ? Color.WHITE : TemaYoneticisi.birincilMetin());
+            lblAd.setForeground(secili ? TemaYoneticisi.kontrastliMetin(zemin) : TemaYoneticisi.birincilMetin());
 
             g2.dispose();
         }

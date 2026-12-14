@@ -16,6 +16,7 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
@@ -79,6 +80,8 @@ public class YoneticiTakvimPaneli extends JPanel {
     private JTextArea txtYoneticiNotu;
     private JScrollPane notScroll;
     private JPanel lejantPaneli;
+    private JSplitPane takvimDetayBolmesi;
+    private final List<JLabel> haftaGunEtiketleri = new ArrayList<>();
 
     private final Map<String, String> ozelGunler = ozelGunleriOlustur();
     private final Map<LocalDate, String> yoneticiNotlari = ornekYoneticiNotlariniOlustur();
@@ -193,10 +196,11 @@ public class YoneticiTakvimPaneli extends JPanel {
         JPanel gunBaslikSatiri = new JPanel(new GridLayout(1, 7, 8, 0));
         gunBaslikSatiri.setOpaque(false);
         String[] gunler = {"Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"};
+        haftaGunEtiketleri.clear();
         for (int i = 0; i < gunler.length; i++) {
             JLabel lbl = new JLabel(gunler[i], SwingConstants.CENTER);
             lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            lbl.setForeground(i >= 5 ? RENK_MERCAN : RENK_TURKUAZ);
+            haftaGunEtiketleri.add(lbl);
             gunBaslikSatiri.add(lbl);
         }
 
@@ -207,7 +211,9 @@ public class YoneticiTakvimPaneli extends JPanel {
         takvimKart.add(takvimIzgaraPaneli, BorderLayout.CENTER);
 
         KartPanelTasarimi detayKart = new KartPanelTasarimi(new BorderLayout(8, 8));
-        detayKart.setPreferredSize(new Dimension(385, 0));
+        detayKart.setPreferredSize(new Dimension(340, 0));
+        detayKart.setMinimumSize(new Dimension(290, 0));
+        takvimKart.setMinimumSize(new Dimension(420, 0));
         detayKart.setBorder(new EmptyBorder(14, 14, 14, 14));
 
         JPanel detayUst = new JPanel();
@@ -233,31 +239,17 @@ public class YoneticiTakvimPaneli extends JPanel {
         listeScroll = new JScrollPane(gunRandevuListesiPaneli);
         listeScroll.setOpaque(false);
         listeScroll.getViewport().setOpaque(false);
-        listeScroll.setBorder(BorderFactory.createTitledBorder(
-                new LineBorder(RENK_TURKUAZ, 2, true),
-                "Günlük Randevular",
-                javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
-                javax.swing.border.TitledBorder.DEFAULT_POSITION,
-                new Font("Segoe UI", Font.BOLD, 12),
-                RENK_TURKUAZ
-        ));
+        listeScroll.setBorder(gunlukRandevuKenarligiOlustur());
 
         txtDetayRapor = new JTextArea(4, 20);
         txtDetayRapor.setEditable(false);
         txtDetayRapor.setLineWrap(true);
         txtDetayRapor.setWrapStyleWord(true);
-        txtDetayRapor.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        txtDetayRapor.setFont(new Font("Segoe UI", Font.PLAIN, 13));
 
         raporScroll = new JScrollPane(txtDetayRapor);
         raporScroll.setPreferredSize(new Dimension(0, 96));
-        raporScroll.setBorder(BorderFactory.createTitledBorder(
-                new LineBorder(RENK_MOR, 2, true),
-                "Rapor Bilgisi",
-                javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
-                javax.swing.border.TitledBorder.DEFAULT_POSITION,
-                new Font("Segoe UI", Font.BOLD, 12),
-                RENK_MOR
-        ));
+        raporScroll.setBorder(raporKenarligiOlustur());
 
         JPanel yoneticiNotPaneli = new JPanel(new BorderLayout(0, 6));
         yoneticiNotPaneli.setOpaque(false);
@@ -265,18 +257,11 @@ public class YoneticiTakvimPaneli extends JPanel {
         txtYoneticiNotu = new JTextArea(3, 20);
         txtYoneticiNotu.setLineWrap(true);
         txtYoneticiNotu.setWrapStyleWord(true);
-        txtYoneticiNotu.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        txtYoneticiNotu.setFont(new Font("Segoe UI", Font.PLAIN, 13));
 
         notScroll = new JScrollPane(txtYoneticiNotu);
         notScroll.setPreferredSize(new Dimension(0, 82));
-        notScroll.setBorder(BorderFactory.createTitledBorder(
-                new LineBorder(RENK_ALTIN, 2, true),
-                "Yönetici Notu",
-                javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
-                javax.swing.border.TitledBorder.DEFAULT_POSITION,
-                new Font("Segoe UI", Font.BOLD, 12),
-                RENK_ALTIN
-        ));
+        notScroll.setBorder(yoneticiNotKenarligiOlustur());
 
         JPanel notButonSatiri = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         notButonSatiri.setOpaque(false);
@@ -344,8 +329,15 @@ public class YoneticiTakvimPaneli extends JPanel {
         detayKart.add(detayUst, BorderLayout.NORTH);
         detayKart.add(detayAltGrup, BorderLayout.CENTER);
 
-        anaPanel.add(takvimKart, BorderLayout.CENTER);
-        anaPanel.add(detayKart, BorderLayout.EAST);
+        takvimDetayBolmesi = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, takvimKart, detayKart);
+        takvimDetayBolmesi.setBorder(null);
+        takvimDetayBolmesi.setOpaque(false);
+        takvimDetayBolmesi.setContinuousLayout(true);
+        takvimDetayBolmesi.setOneTouchExpandable(true);
+        takvimDetayBolmesi.setDividerSize(8);
+        takvimDetayBolmesi.setResizeWeight(0.66);
+        takvimDetayBolmesi.setDividerLocation(0.66);
+        anaPanel.add(takvimDetayBolmesi, BorderLayout.CENTER);
         return anaPanel;
     }
 
@@ -389,6 +381,39 @@ public class YoneticiTakvimPaneli extends JPanel {
         p.add(kutu);
         p.add(lbl);
         return p;
+    }
+
+    private javax.swing.border.Border gunlukRandevuKenarligiOlustur() {
+        return BorderFactory.createTitledBorder(
+                new LineBorder(RENK_TURKUAZ, 2, true),
+                "Günlük Randevular",
+                javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
+                javax.swing.border.TitledBorder.DEFAULT_POSITION,
+                new Font("Segoe UI", Font.BOLD, 12),
+                TemaYoneticisi.durumTurkuazMetin()
+        );
+    }
+
+    private javax.swing.border.Border raporKenarligiOlustur() {
+        return BorderFactory.createTitledBorder(
+                new LineBorder(RENK_MOR, 2, true),
+                "Rapor Bilgisi",
+                javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
+                javax.swing.border.TitledBorder.DEFAULT_POSITION,
+                new Font("Segoe UI", Font.BOLD, 12),
+                TemaYoneticisi.kontrastliMetin(TemaYoneticisi.kartArkaPlan())
+        );
+    }
+
+    private javax.swing.border.Border yoneticiNotKenarligiOlustur() {
+        return BorderFactory.createTitledBorder(
+                new LineBorder(RENK_ALTIN, 2, true),
+                "Yönetici Notu",
+                javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
+                javax.swing.border.TitledBorder.DEFAULT_POSITION,
+                new Font("Segoe UI", Font.BOLD, 12),
+                TemaYoneticisi.kontrastliMetin(TemaYoneticisi.kartArkaPlan())
+        );
     }
 
     private void yilSeciciSenkronla() {
@@ -486,21 +511,7 @@ public class YoneticiTakvimPaneli extends JPanel {
 
             JLabel lblGun = new JLabel(String.valueOf(gunNo), SwingConstants.CENTER);
             lblGun.setFont(new Font("Segoe UI", Font.BOLD, 15));
-            if (secili) {
-                lblGun.setForeground(karanlik ? Color.WHITE : RENK_MAVI);
-            } else if (raporVar) {
-                lblGun.setForeground(karanlik ? new Color(167, 243, 208) : RENK_ZUMRUT);
-            } else if (dolu) {
-                lblGun.setForeground(karanlik ? new Color(254, 215, 170) : RENK_TURUNCU);
-            } else if (notVar) {
-                lblGun.setForeground(karanlik ? new Color(253, 230, 138) : RENK_ALTIN);
-            } else if (resmiBayram) {
-                lblGun.setForeground(karanlik ? new Color(254, 205, 211) : RENK_MERCAN);
-            } else if (ozelGun != null) {
-                lblGun.setForeground(karanlik ? new Color(221, 214, 254) : RENK_MOR);
-            } else {
-                lblGun.setForeground(TemaYoneticisi.birincilMetin());
-            }
+            lblGun.setForeground(TemaYoneticisi.kontrastliMetin(zemin));
 
             kutu.add(lblGun, BorderLayout.CENTER);
 
@@ -527,10 +538,11 @@ public class YoneticiTakvimPaneli extends JPanel {
         String ozelGun = ozelGunBul(seciliGun);
         if (ozelGun != null) {
             lblDetayOzelGun.setText(ozelGun);
-            lblDetayOzelGun.setForeground(resmiBayramMi(seciliGun) ? RENK_MERCAN : RENK_MOR);
+            lblDetayOzelGun.setForeground(resmiBayramMi(seciliGun)
+                    ? TemaYoneticisi.durumKirmiziMetin() : TemaYoneticisi.durumMorMetin());
         } else {
             lblDetayOzelGun.setText("Normal Klinik Günü");
-            lblDetayOzelGun.setForeground(RENK_TURKUAZ);
+            lblDetayOzelGun.setForeground(TemaYoneticisi.durumTurkuazMetin());
         }
 
         String kayitliNot = yoneticiNotlari.getOrDefault(seciliGun, "");
@@ -566,7 +578,8 @@ public class YoneticiTakvimPaneli extends JPanel {
 
                 JLabel lblDoktorHasta = new JLabel(k.doktor + " — Hasta: " + k.hasta);
                 lblDoktorHasta.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-                lblDoktorHasta.setForeground(k.raporVar ? RENK_ZUMRUT : RENK_TURUNCU);
+                lblDoktorHasta.setForeground(k.raporVar
+                        ? TemaYoneticisi.durumYesilMetin() : TemaYoneticisi.durumTuruncuMetin());
 
                 kart.add(lblSaatBolum, BorderLayout.NORTH);
                 kart.add(lblDoktorHasta, BorderLayout.SOUTH);
@@ -601,32 +614,55 @@ public class YoneticiTakvimPaneli extends JPanel {
     public void temaUygula() {
         Color metin = TemaYoneticisi.birincilMetin();
         Color zemin = TemaYoneticisi.inputArkaPlan();
+        Color alanMetni = TemaYoneticisi.kontrastliMetin(zemin);
+        Color secimMetni = TemaYoneticisi.kontrastliMetin(TemaYoneticisi.anaVurgu());
 
         if (lblAyYil != null) lblAyYil.setForeground(metin);
         if (lblDetayGunBaslik != null) lblDetayGunBaslik.setForeground(metin);
+        for (int i = 0; i < haftaGunEtiketleri.size(); i++) {
+            haftaGunEtiketleri.get(i).setForeground(i >= 5
+                    ? TemaYoneticisi.durumKirmiziMetin() : TemaYoneticisi.durumTurkuazMetin());
+        }
+        if (listeScroll != null) listeScroll.setBorder(gunlukRandevuKenarligiOlustur());
+        if (raporScroll != null) raporScroll.setBorder(raporKenarligiOlustur());
+        if (notScroll != null) notScroll.setBorder(yoneticiNotKenarligiOlustur());
+        if (cmbYil != null) {
+            cmbYil.setBackground(TemaYoneticisi.inputArkaPlan());
+            cmbYil.setForeground(metin);
+        }
 
         if (listeScroll != null) {
             listeScroll.getViewport().setBackground(zemin);
         }
-        if (txtDetayRapor != null) {
-            txtDetayRapor.setBackground(zemin);
-            txtDetayRapor.setForeground(metin);
-            txtDetayRapor.setCaretColor(metin);
-        }
-        if (raporScroll != null) {
-            raporScroll.getViewport().setBackground(zemin);
-        }
-        if (txtYoneticiNotu != null) {
-            txtYoneticiNotu.setBackground(zemin);
-            txtYoneticiNotu.setForeground(metin);
-            txtYoneticiNotu.setCaretColor(metin);
-        }
-        if (notScroll != null) {
-            notScroll.getViewport().setBackground(zemin);
+        metinAlaniTemasiUygula(txtDetayRapor, raporScroll, zemin, alanMetni, metin, secimMetni);
+        metinAlaniTemasiUygula(txtYoneticiNotu, notScroll, zemin, alanMetni, metin, secimMetni);
+        if (takvimDetayBolmesi != null) {
+            takvimDetayBolmesi.setBackground(TemaYoneticisi.kartArkaPlan());
         }
 
         takvimiCiz();
         gunDetayiniGuncelle();
+    }
+
+    private void metinAlaniTemasiUygula(JTextArea alan, JScrollPane kaydirma,
+                                        Color zemin, Color metin, Color imlec, Color secimMetni) {
+        if (alan == null || kaydirma == null) return;
+
+        alan.setOpaque(true);
+        alan.setBackground(zemin);
+        alan.setForeground(metin);
+        alan.setCaretColor(imlec);
+        alan.setSelectionColor(TemaYoneticisi.anaVurgu());
+        alan.setSelectedTextColor(secimMetni);
+        alan.setBorder(new EmptyBorder(8, 10, 8, 10));
+
+        kaydirma.setOpaque(false);
+        kaydirma.setBackground(TemaYoneticisi.kartArkaPlan());
+        kaydirma.setViewportBorder(null);
+        kaydirma.getViewport().setOpaque(true);
+        kaydirma.getViewport().setBackground(zemin);
+        kaydirma.getVerticalScrollBar().setBackground(zemin);
+        kaydirma.getHorizontalScrollBar().setBackground(zemin);
     }
 
     private List<TakvimKaydi> tumKayitlariTopla() {

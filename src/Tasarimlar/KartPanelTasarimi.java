@@ -11,6 +11,7 @@ import java.awt.RenderingHints;
 public class KartPanelTasarimi extends JPanel {
     private int kavis = 16;
     private Color ozelKenarlikRengi;
+    private Color ozelArkaPlanRengi;
 
     public KartPanelTasarimi() {
         this(new java.awt.BorderLayout(10, 10));
@@ -32,12 +33,17 @@ public class KartPanelTasarimi extends JPanel {
         repaint();
     }
 
+    public void setOzelArkaPlanRengi(Color renk) {
+        this.ozelArkaPlanRengi = renk;
+        repaint();
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        g2.setColor(TemaYoneticisi.kartArkaPlan());
+        g2.setColor(ozelArkaPlanRengi != null ? ozelArkaPlanRengi : TemaYoneticisi.kartArkaPlan());
         g2.fillRoundRect(0, 0, getWidth(), getHeight(), kavis, kavis);
 
         g2.setColor(ozelKenarlikRengi != null ? ozelKenarlikRengi : TemaYoneticisi.kartKenarlik());

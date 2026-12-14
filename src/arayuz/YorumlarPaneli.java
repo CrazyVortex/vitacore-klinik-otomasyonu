@@ -69,8 +69,8 @@ public final class YorumlarPaneli extends JPanel {
     private static final Color RENK_ORTA = new Color(14, 165, 233);
     private static final Color RENK_DUSUK = new Color(239, 68, 68);
     private static final Color RENK_STICKER_CERCEVE = new Color(139, 92, 246);
-    private static final Color RENK_IPTAL = new Color(239, 68, 68);
-    private static final Color RENK_GUNCELLE = new Color(59, 130, 246);
+    private static final Color RENK_IPTAL = new Color(185, 28, 28);
+    private static final Color RENK_GUNCELLE = new Color(29, 78, 216);
 
     private record StickerSecenegi(
             String baslik,
@@ -534,7 +534,7 @@ public final class YorumlarPaneli extends JPanel {
         sagSirala.setOpaque(false);
 
         lblOrtalamaPuan.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblOrtalamaPuan.setForeground(RENK_YILDIZ);
+        lblOrtalamaPuan.setForeground(TemaYoneticisi.durumAltinMetin());
         sagSirala.add(lblOrtalamaPuan);
 
         lblSiralaEtiket.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -850,6 +850,11 @@ public final class YorumlarPaneli extends JPanel {
             case "Orta" -> RENK_ORTA;
             default -> RENK_DUSUK;
         };
+        Color durumMetinRengi = switch (y.memnuniyet) {
+            case "Çok Memnunum", "Memnunum" -> TemaYoneticisi.durumYesilMetin();
+            case "Orta" -> TemaYoneticisi.durumTurkuazMetin();
+            default -> TemaYoneticisi.durumKirmiziMetin();
+        };
 
         boolean stickerVar = y.sticker != null && !y.sticker.bosMu();
         boolean gorselSticker = stickerVar && y.sticker.gorselMi();
@@ -905,9 +910,10 @@ public final class YorumlarPaneli extends JPanel {
         puanSatiri.add(yildizCubuguOlustur(y.yildiz));
 
         JLabel lblDurum = new JLabel(
-                "<html>(" + y.yildiz + "/5) • <span style='color:" + renkHex(durumRenk) + "'><b>"
-                        + html(y.memnuniyet) + "</b></span> • <small>"
-                        + y.tarihSaat.format(TARIH_FORMATI) + "</small></html>"
+                "<html>(" + y.yildiz + "/5) • <span style='color:" + renkHex(durumMetinRengi) + "'><b>"
+                        + html(y.memnuniyet) + "</b></span> • <small><span style='color:"
+                        + renkHex(TemaYoneticisi.ikincilMetin()) + "'>"
+                        + y.tarihSaat.format(TARIH_FORMATI) + "</span></small></html>"
         );
         lblDurum.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblDurum.setForeground(TemaYoneticisi.ikincilMetin());
@@ -1022,6 +1028,7 @@ public final class YorumlarPaneli extends JPanel {
 
         lblBaslik.setForeground(metin);
         lblAltBilgi.setForeground(ikincil);
+        lblOrtalamaPuan.setForeground(TemaYoneticisi.durumAltinMetin());
         lblSiralaEtiket.setForeground(metin);
 
         cmbSirala.setBackground(TemaYoneticisi.inputArkaPlan());
@@ -1052,6 +1059,7 @@ public final class YorumlarPaneli extends JPanel {
 
         ortalamaPuaniGuncelle();
         yataySeciciKutulariniOlustur();
+        yorumListesiniGuncelle();
         btnStickerEkle.repaint();
         btnEkle.repaint();
         repaint();

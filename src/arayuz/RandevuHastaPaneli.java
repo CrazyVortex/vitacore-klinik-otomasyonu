@@ -285,7 +285,7 @@ public class RandevuHastaPaneli extends JPanel {
 
                 if (isSelected) {
                     c.setBackground(TemaYoneticisi.anaVurgu());
-                    c.setForeground(Color.WHITE);
+                    c.setForeground(TemaYoneticisi.kontrastliMetin(TemaYoneticisi.anaVurgu()));
                     setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
                     return c;
                 }
@@ -457,7 +457,7 @@ public class RandevuHastaPaneli extends JPanel {
 
                 if (i == seciliIndeks) {
                     item.setBackground(TemaYoneticisi.anaVurgu());
-                    item.setForeground(Color.WHITE);
+                    item.setForeground(TemaYoneticisi.kontrastliMetin(TemaYoneticisi.anaVurgu()));
                 } else {
                     item.setBackground(TemaYoneticisi.inputArkaPlan());
                     item.setForeground(TemaYoneticisi.birincilMetin());
@@ -618,7 +618,8 @@ public class RandevuHastaPaneli extends JPanel {
                 btnGun.setFocusPainted(false);
                 btnGun.setCursor(new Cursor(Cursor.HAND_CURSOR));
                 btnGun.setBackground(secili ? TemaYoneticisi.anaVurgu() : TemaYoneticisi.inputArkaPlan());
-                btnGun.setForeground(secili ? Color.WHITE : TemaYoneticisi.birincilMetin());
+                btnGun.setForeground(secili ? TemaYoneticisi.kontrastliMetin(TemaYoneticisi.anaVurgu())
+                        : TemaYoneticisi.birincilMetin());
                 btnGun.setBorder(BorderFactory.createLineBorder(TemaYoneticisi.kartKenarlik()));
                 btnGun.setEnabled(!tarih.isBefore(bugun));
                 btnGun.addActionListener(ev -> {
@@ -720,13 +721,13 @@ public class RandevuHastaPaneli extends JPanel {
         lblBosHucre.setForeground(TemaYoneticisi.ikincilMetin());
         formGrid.add(lblBosHucre);
 
-        String yesilHex = renkHex(TemaYoneticisi.basari());
+        Color normalMetinRengi = TemaYoneticisi.durumYesilMetin();
         JLabel lblAciliyetTahmini = new JLabel(
-                "<html><span style='color:" + yesilHex
+                "<html><span style='color:" + renkHex(normalMetinRengi)
                         + "'>Aciliyet tahmini: NORMAL (Acil hastalık girilirse otomatik ACİL olur)</span></html>"
         );
         lblAciliyetTahmini.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblAciliyetTahmini.setForeground(TemaYoneticisi.basari());
+        lblAciliyetTahmini.setForeground(normalMetinRengi);
 
         DocumentListener aciliyetDinleyicisi = new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent e) { aciliyetOnizle(lblAciliyetTahmini, txtDogumTarihi, txtSikayet); }
@@ -903,7 +904,6 @@ public class RandevuHastaPaneli extends JPanel {
     }
 
     private void aciliyetOnizle(JLabel hedef, MetinKutusuTasarimi dogumAlani, MetinKutusuTasarimi sikayetAlani) {
-        String yesilHex = renkHex(TemaYoneticisi.basari());
         int yas = 25;
         String dogumStr = dogumAlani.getText().trim();
         if (!dogumStr.isEmpty()) {
@@ -916,13 +916,14 @@ public class RandevuHastaPaneli extends JPanel {
             }
         }
         String seviye = randevuServisi.aciliyetHesapla(yas, sikayetAlani.getText());
-        if ("ACİL".equals(seviye)) {
-            hedef.setText("<html><span style='color:" + yesilHex
-                    + "'>Aciliyet tahmini: ACİL (Acil hastalık tespit edildi)</span></html>");
-        } else {
-            hedef.setText("<html><span style='color:" + yesilHex
-                    + "'>Aciliyet tahmini: NORMAL (Acil hastalık girilirse otomatik ACİL olur)</span></html>");
-        }
+        Color metinRengi = "ACİL".equals(seviye)
+                ? TemaYoneticisi.durumKirmiziMetin() : TemaYoneticisi.durumYesilMetin();
+        String aciklama = "ACİL".equals(seviye)
+                ? "Aciliyet tahmini: ACİL (Acil hastalık tespit edildi)"
+                : "Aciliyet tahmini: NORMAL (Acil hastalık girilirse otomatik ACİL olur)";
+        hedef.setText("<html><span style='color:" + renkHex(metinRengi) + "'>"
+                + aciklama + "</span></html>");
+        hedef.setForeground(metinRengi);
     }
 
     private String renkHex(Color c) {
@@ -1029,9 +1030,9 @@ public class RandevuHastaPaneli extends JPanel {
 
     private Color aciliyetRengi(String aciliyet) {
         if ("ACİL".equalsIgnoreCase(aciliyet) || "KRİTİK".equalsIgnoreCase(aciliyet)) {
-            return TemaYoneticisi.kritik();
+            return TemaYoneticisi.durumKirmiziMetin();
         }
-        return TemaYoneticisi.basari();
+        return TemaYoneticisi.durumYesilMetin();
     }
 
     private void seciliRandevuOnayla() {

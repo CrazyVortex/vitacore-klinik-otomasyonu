@@ -22,7 +22,7 @@ public class TabloTasarimi extends JTable {
         setForeground(TemaYoneticisi.birincilMetin());
         setGridColor(TemaYoneticisi.pasifKenarlik());
         setSelectionBackground(TemaYoneticisi.anaVurgu());
-        setSelectionForeground(Color.WHITE);
+        setSelectionForeground(TemaYoneticisi.kontrastliMetin(TemaYoneticisi.anaVurgu()));
 
         JTableHeader baslik = getTableHeader();
         if (baslik != null) {

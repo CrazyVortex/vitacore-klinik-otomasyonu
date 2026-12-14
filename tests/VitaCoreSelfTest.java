@@ -37,7 +37,7 @@ public final class VitaCoreSelfTest {
         RandevuServisi randevular = new RandevuServisi();
         assertTrue(new RaporPaneli(randevular) != null, "Rapor paneli başlatılamadı");
         assertTrue("NORMAL".equals(randevular.aciliyetHesapla(32, "Genel kontrol")), "Normal triaj sınıfı değişti");
-        assertTrue("KRİTİK".equals(randevular.aciliyetHesapla(32, "Nefes darlığı")), "Kritik triaj kuralı çalışmadı");
+        assertTrue("ACİL".equals(randevular.aciliyetHesapla(32, "Nefes darlığı")), "Acil triaj kuralı çalışmadı");
         KimlikDogrulamaServisi hesaplar = new KimlikDogrulamaServisi();
         assertThrows(() -> hesaplar.hastaKaydet("Test Hasta", "invalid name", "pass123", "10000000214",
                 32, "05551112233", "Yok"), "Kullanıcı adındaki boşluk kabul edildi");

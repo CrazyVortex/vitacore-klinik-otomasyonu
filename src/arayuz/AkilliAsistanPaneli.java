@@ -37,6 +37,7 @@ public class AkilliAsistanPaneli extends JPanel {
     private final JLabel baslik = new JLabel("VitaCore Akıllı Sağlık Asistanı");
     private final JLabel altBaslik = new JLabel("Şikâyetinizi yazın; uygun poliklinik ve bölüm bilgisi için size adım adım yardımcı olayım.");
     private final JLabel rozet = new JLabel("İNTERNETSİZ  •  YEREL ÇALIŞMA");
+    private final JLabel dipnot = new JLabel("Bilgilendirme amaçlıdır; tanı koymaz ve tedavi önermez. Acil belirtilerde 112'yi arayın.");
     private final MetinKutusuTasarimi mesajKutusu = new MetinKutusuTasarimi("Şikâyetinizi buraya yazın...");
     private final ButonTasarimi gonderButonu = new ButonTasarimi("Gönder", TemaYoneticisi.asistanVurgu());
     private final ButonTasarimi randevuButonu = new ButonTasarimi("Randevu Al", TemaYoneticisi.basari());
@@ -113,7 +114,6 @@ public class AkilliAsistanPaneli extends JPanel {
         aksiyonSatiri.add(doktorButonu);
         aksiyonSatiri.add(temizleButonu);
 
-        JLabel dipnot = new JLabel("Bilgilendirme amaçlıdır; tanı koymaz ve tedavi önermez. Acil belirtilerde 112'yi arayın.");
         dipnot.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         altKart.add(girisSatiri, BorderLayout.NORTH);
         altKart.add(aksiyonSatiri, BorderLayout.CENTER);
@@ -193,12 +193,13 @@ public class AkilliAsistanPaneli extends JPanel {
         baslik.setForeground(metin);
         altBaslik.setForeground(ikincil);
         rozet.setBackground(TemaYoneticisi.kartIkincil());
-        rozet.setForeground(TemaYoneticisi.basari());
+        rozet.setForeground(TemaYoneticisi.durumYesilMetin());
         mesajKutusu.temaUygula();
         gonderButonu.setTemelRenk(TemaYoneticisi.asistanVurgu());
         doktorButonu.setTemelRenk(TemaYoneticisi.asistanVurgu());
         randevuButonu.setTemelRenk(TemaYoneticisi.basari());
-        temizleButonu.setForeground(TemaYoneticisi.asistanVurgu());
+        temizleButonu.setForeground(TemaYoneticisi.asistanAksiyonMetni());
+        dipnot.setForeground(TemaYoneticisi.asistanAltMetin());
         for (MesajBalonu balon : balonlar) balon.temaUygula();
         repaint();
     }

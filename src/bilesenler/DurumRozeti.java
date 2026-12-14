@@ -1,6 +1,7 @@
 package bilesenler;
 
 import javax.swing.JLabel;
+import Tasarimlar.TemaYoneticisi;
 import javax.swing.border.EmptyBorder;
 import java.awt.Color;
 import java.awt.Font;
@@ -15,7 +16,7 @@ public class DurumRozeti extends JLabel {
         super(metin);
         this.rozetRengi = rozetRengi;
         setFont(new Font("Segoe UI", Font.BOLD, 11));
-        setForeground(Color.WHITE);
+        setForeground(TemaYoneticisi.kontrastliMetin(rozetRengi));
         setOpaque(false);
         setBorder(new EmptyBorder(4, 10, 4, 10));
     }
@@ -23,6 +24,7 @@ public class DurumRozeti extends JLabel {
     public void guncelle(String metin, Color yeniRenk) {
         setText(metin);
         this.rozetRengi = yeniRenk;
+        setForeground(TemaYoneticisi.kontrastliMetin(yeniRenk));
         repaint();
     }
 

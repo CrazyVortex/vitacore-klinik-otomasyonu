@@ -20,7 +20,7 @@ public class ButonTasarimi extends JButton {
         super(metin);
         this.temelRenk = temelRenk;
         setFont(new Font("Segoe UI", Font.BOLD, 13));
-        setForeground(Color.WHITE);
+        setForeground(TemaYoneticisi.kontrastliMetin(temelRenk));
         setFocusPainted(false);
         setBorderPainted(false);
         setContentAreaFilled(false);
@@ -47,6 +47,7 @@ public class ButonTasarimi extends JButton {
 
     public void setTemelRenk(Color temelRenk) {
         this.temelRenk = temelRenk;
+        setForeground(TemaYoneticisi.kontrastliMetin(temelRenk));
         repaint();
     }
 
@@ -57,7 +58,7 @@ public class ButonTasarimi extends JButton {
 
         Color cizimRengi;
         if (!isEnabled()) {
-            cizimRengi = new Color(100, 116, 139, 130);
+            cizimRengi = new Color(71, 85, 105);
         } else if (getModel().isPressed()) {
             cizimRengi = temelRenk.darker();
         } else if (uzerinde) {
@@ -68,6 +69,7 @@ public class ButonTasarimi extends JButton {
 
         g2.setColor(cizimRengi);
         g2.fillRoundRect(0, 0, getWidth(), getHeight(), yaricap, yaricap);
+        setForeground(TemaYoneticisi.kontrastliMetin(cizimRengi));
         g2.dispose();
         super.paintComponent(g);
     }
