@@ -26,10 +26,10 @@ $sources = @(
 )
 & $javac -encoding UTF-8 -d $classes $sources
 if ($LASTEXITCODE -ne 0) { throw "Java derlemesi başarısız." }
-& $java "-Dfile.encoding=UTF-8" -cp "$classes;$SQLiteJar" AkilliAsistanSelfTest
+& $java "--enable-native-access=ALL-UNNAMED" "-Dfile.encoding=UTF-8" -cp "$classes;$SQLiteJar" AkilliAsistanSelfTest
 if ($LASTEXITCODE -ne 0) { throw "Akıllı Asistan kontrolleri başarısız." }
 foreach ($scenario in @("write", "read", "corrupt", "recover")) {
-    & $java "-Duser.home=$testHome" -cp "$classes;$SQLiteJar" VitaCoreSelfTest $scenario
+    & $java "--enable-native-access=ALL-UNNAMED" "-Duser.home=$testHome" -cp "$classes;$SQLiteJar" VitaCoreSelfTest $scenario
     if ($LASTEXITCODE -ne 0) { throw "VitaCore $scenario senaryosu başarısız." }
 }
 Write-Host "Tüm VitaCore kontrolleri başarılı. Geçici test verisi: $tempRoot"

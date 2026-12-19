@@ -57,7 +57,7 @@ VitaCore Klinik, Java Swing kullanılarak geliştirilmiş masaüstü tabanlı bi
 2. Projeyi IntelliJ IDEA'da açın.
 3. `pom.xml` dosyasını Maven projesi olarak içe aktarın ve bağımlılıkların indirilmesini bekleyin.
 4. Proje SDK'sı olarak JDK 17 veya üzerini seçin.
-5. `src/Main.java` dosyasındaki `main` metodunu çalıştırın.
+5. IntelliJ'de **VitaCore** çalıştırma yapılandırmasını seçip çalıştırın. Bu yapılandırma SQLite JDBC'nin yerel kütüphane erişimi için gereken JVM seçeneğini içerir.
 
 SQLite JDBC bağımlılığı Maven üzerinden çözülür. Uygulama görselleri `src/images` klasöründe bulunur. Veritabanı, kullanıcının profilindeki `.vitacore-klinik/vitacore.db` konumunda oluşturulur.
 
